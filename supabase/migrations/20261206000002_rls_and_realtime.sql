@@ -118,7 +118,10 @@ security definer
 set search_path = public
 as $$
 begin
-  if new.primary_role is distinct from old.primary_role and not public.is_admin() then
+  if new.primary_role is distinct from old.primary_role
+     and current_user not in ('postgres', 'supabase_admin')
+     and coalesce(auth.role(), '') <> 'service_role'
+     and not public.is_admin() then
     raise exception 'Only administrators can change user roles';
   end if;
   return new;

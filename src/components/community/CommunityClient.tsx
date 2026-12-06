@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { COMMUNITY_CURATED_SUBREDDITS } from '@/data/domain-knowledge-guides';
 
 interface CommunityItem {
   id: string;
@@ -305,6 +306,39 @@ export function CommunityClient({ isLiveDatabase }: { isLiveDatabase: boolean })
                       Join
                     </button>
                   )}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Best Intellectual Subreddits */}
+          <div className="arete-card rounded-2xl p-5">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent-bronze)]">
+              Curated Best Discussions Across Reddit
+            </h3>
+            <p className="mt-1 text-xs text-[var(--fg-secondary)]">
+              High-rigor external forums paired with{' '}
+              {selectedComm ? `ARETE / ${selectedComm}` : 'ARETE communities'}:
+            </p>
+            <ul className="mt-3 space-y-2.5 text-xs">
+              {(selectedComm && COMMUNITY_CURATED_SUBREDDITS[selectedComm]
+                ? COMMUNITY_CURATED_SUBREDDITS[selectedComm]
+                : Object.values(COMMUNITY_CURATED_SUBREDDITS).flat().slice(0, 6)
+              ).map((sub) => (
+                <li
+                  key={sub.name}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
+                >
+                  <a
+                    href={sub.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono font-semibold text-[var(--fg-primary)] hover:underline"
+                  >
+                    <span>{sub.name}</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                  <p className="mt-0.5 text-[var(--fg-secondary)]">{sub.why}</p>
                 </li>
               ))}
             </ul>

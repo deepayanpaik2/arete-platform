@@ -255,6 +255,13 @@ export const FEATURED_LESSONS: SeedLessonBundle[] = [
         author_or_channel: 'Government of India',
         description: 'Official updated text of the Constitution of India in English and Hindi.',
       },
+      {
+        resource_type: 'video',
+        title: 'Samvidhaan: The Making of the Constitution of India (Episode 1/10)',
+        url: 'https://www.youtube.com/watch?v=A32w2W4_7lo',
+        author_or_channel: 'Sansad TV (Rajya Sabha TV)',
+        description: 'Acclaimed 10-part historical series dramatizing the Constituent Assembly debates.',
+      },
     ],
     quiz: {
       title: 'Check Your Understanding: Fundamental Rights of India',
@@ -431,6 +438,13 @@ export const FEATURED_LESSONS: SeedLessonBundle[] = [
         url: 'https://www.ninds.nih.gov/health-information/public-education/brain-basics/brain-basics-understanding-sleep',
         author_or_channel: 'National Institutes of Health',
         description: 'Peer-reviewed public overview of sleep stages, circadian mechanisms, and neurotransmitters.',
+      },
+      {
+        resource_type: 'video',
+        title: 'Essentials: Sleep Toolkit for Optimizing Sleep & Sleep-Wake Timing',
+        url: 'https://www.youtube.com/watch?v=RTgJSQtvo88',
+        author_or_channel: 'Huberman Lab',
+        description: 'Practical, evidence-grounded circadian light and sleep architecture protocols.',
       },
     ],
   },
@@ -650,6 +664,477 @@ export const FEATURED_LESSONS: SeedLessonBundle[] = [
         url: 'https://www.lords.org/mcc/the-laws-of-cricket',
         author_or_channel: 'Marylebone Cricket Club',
         description: 'Official 42 Laws governing cricket worldwide.',
+      },
+    ],
+  },
+  {
+    topic_slug: 'topic-b-linear-algebra',
+    subject_slug: 'b-linear-algebra',
+    slug: 'linear-algebra-vectors-and-transformations',
+    title: 'Linear Algebra: Vectors, Matrices & Geometric Transformations',
+    level: 'beginner',
+    reading_time_minutes: 11,
+    is_daily_feature: false,
+    verification_status: 'verified',
+    content: {
+      introduction:
+        'Linear algebra is the mathematics of vectors, vector spaces, and linear transformations. It powers 3D graphics, quantum mechanics, statistics, economics, and every modern neural network.',
+      what_is_this:
+        'At its core, linear algebra represents high-dimensional quantities as vectors and represents operations that stretch, rotate, or project space as matrices.',
+      why_understand:
+        'Without linear algebra, modern machine learning, computer vision, physics simulations, and portfolio optimization remain black boxes.',
+      simple_explanation:
+        'Think of a vector as an arrow with direction and length, and a matrix as a machine that moves every arrow in space smoothly without curving straight lines or moving the origin.',
+      detailed_explanation:
+        'Every matrix multiplication A·x takes an input vector x and expresses a linear combination of the columns of A. Determinants measure how much a transformation scales area or volume; eigenvectors point along special directions that only stretch (rather than rotate) under transformation.',
+      real_world_examples: [
+        {
+          title: 'Computer Graphics & Camera Projection',
+          description:
+            'Every frame in a 3D video game or CAD model multiplies millions of vertex vectors by rotation, scaling, and perspective matrices.',
+        },
+        {
+          title: 'Embeddings & Search Similarity',
+          description:
+            'Modern search engines encode text meanings as vectors and compute dot products (cosine similarity) to find relevant ideas.',
+        },
+      ],
+      important_concepts: [
+        { term: 'Span & Basis', explanation: 'The set of all vectors reachable by scaling and adding a minimal independent set of basis vectors.' },
+        { term: 'Eigenvalue & Eigenvector', explanation: 'A direction unaffected in orientation by a linear transformation, scaled only by its eigenvalue λ.' },
+      ],
+      historical_background:
+        'Developed from solving systems of simultaneous equations in ancient Chinese mathematics (Nine Chapters on the Mathematical Art) and formalized in 19th-century Europe by Gauss, Cayley, and Grassmann.',
+      practical_applications: [
+        'Represent tabular datasets as matrices where rows are observations and columns are features.',
+        'Use dot products to measure alignment between directional vectors.',
+      ],
+      common_misconceptions: [
+        {
+          misconception: 'Linear algebra is just tedious grid arithmetic.',
+          reality:
+            'Arithmetic is the bookkeeping; the heart of linear algebra is geometry—understanding transformations of space.',
+        },
+      ],
+      important_terminology: [
+        { term: 'Determinant', definition: 'Signed factor by which a linear transformation scales n-dimensional volume.' },
+        { term: 'Dot Product', definition: 'Scalar product measuring projection and directional alignment between two vectors.' },
+      ],
+      key_takeaways: [
+        'Matrices encode linear transformations of coordinate space.',
+        'Build geometric intuition first, then verify algebraically.',
+      ],
+    },
+    references: [
+      {
+        citation_text: 'MIT OpenCourseWare — 18.06 Linear Algebra (Gilbert Strang)',
+        source_title: 'MIT 18.06 Linear Algebra',
+        source_url: 'https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/',
+        publisher: 'Massachusetts Institute of Technology',
+        source_type: 'academic',
+      },
+    ],
+    resources: [
+      {
+        resource_type: 'video',
+        title: 'Essence of Linear Algebra — Chapter 1: Vectors',
+        url: 'https://www.youtube.com/watch?v=fNk_zzaMoSs',
+        author_or_channel: '3Blue1Brown',
+        description: 'Visual-first geometric masterpiece explaining vectors, span, and linear combinations.',
+      },
+      {
+        resource_type: 'video',
+        title: 'Essence of Linear Algebra — Full 16-Video Playlist',
+        url: 'https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab',
+        author_or_channel: '3Blue1Brown',
+        description: 'Complete geometric intuition from basis vectors through eigenvalues and abstract spaces.',
+      },
+    ],
+  },
+  {
+    topic_slug: 'topic-g-programming',
+    subject_slug: 'g-programming',
+    slug: 'programming-computational-thinking-foundations',
+    title: 'Programming Foundations: Computational Thinking & Problem Decomposition',
+    level: 'beginner',
+    reading_time_minutes: 10,
+    is_daily_feature: false,
+    verification_status: 'verified',
+    content: {
+      introduction:
+        'Programming is the craft of instructing computers precisely by breaking ambiguous human goals into unambiguous state, conditions, loops, and functions.',
+      what_is_this:
+        'Beyond syntax in any single language, programming is applied problem decomposition, abstraction, and systematic debugging.',
+      why_understand:
+        'Understanding how software executes empowers you to automate repetitive work, verify claims quantitatively, and build durable digital products.',
+      simple_explanation:
+        'Every program does three fundamental things: stores values (variables), makes choices (conditionals), and repeats steps reliably (loops) inside reusable building blocks (functions).',
+      detailed_explanation:
+        'Computers operate on binary representation in memory. High-level languages like Python, TypeScript, and C abstract memory and CPU instructions into readable expressions. Clean engineering relies on modularity, explicit types/contracts, and automated testing.',
+      real_world_examples: [
+        {
+          title: 'Binary Search vs. Linear Scan',
+          description:
+            'Checking a sorted dictionary of 1,000,000 entries one by one takes up to 1,000,000 steps; splitting the search space in half each step finds any entry in at most 20 steps.',
+        },
+      ],
+      important_concepts: [
+        { term: 'Abstraction', explanation: 'Hiding low-level implementation details behind a clean, predictable interface.' },
+        { term: 'Algorithmic Complexity (Big-O)', explanation: 'How time or memory requirements grow as input size n scales.' },
+      ],
+      historical_background:
+        'Rooted in Ada Lovelace’s 1843 algorithmic notes for the Analytical Engine, Alan Turing’s 1936 formalization of computation, and Grace Hopper’s pioneering compilers.',
+      practical_applications: [
+        'Practice decomposing problems on paper before writing code.',
+        'Read error stack traces carefully from top to bottom rather than guessing.',
+      ],
+      common_misconceptions: [
+        {
+          misconception: 'Great programmers memorize every syntax rule.',
+          reality:
+            'Great engineers master mental models, debugging discipline, and system design while consulting official documentation continuously.',
+        },
+      ],
+      important_terminology: [
+        { term: 'State', definition: 'Values stored in memory or persistent databases at a given point in time.' },
+        { term: 'Recursion', definition: 'A function solving a problem by reducing it to smaller instances of itself.' },
+      ],
+      key_takeaways: [
+        'Decomposition and clarity beat clever one-liners.',
+        'Learn foundational data structures and algorithms once; they transfer across every language.',
+      ],
+    },
+    references: [
+      {
+        citation_text: 'Harvard University — CS50: Introduction to Computer Science',
+        source_title: 'CS50 Course Curriculum',
+        source_url: 'https://cs50.harvard.edu/x/',
+        publisher: 'Harvard University',
+        source_type: 'academic',
+      },
+    ],
+    resources: [
+      {
+        resource_type: 'video',
+        title: 'Harvard CS50 – Full Computer Science University Course',
+        url: 'https://www.youtube.com/watch?v=8mAITcNt710',
+        author_or_channel: 'Harvard CS50 / freeCodeCamp',
+        description: 'One of the highest-rated full university computer science courses on YouTube.',
+      },
+      {
+        resource_type: 'video',
+        title: 'MIT 6.006 Introduction to Algorithms (Playlist)',
+        url: 'https://www.youtube.com/playlist?list=PLUl4u3cNGP63EdVPNLG3ToM6LaEUuStEY',
+        author_or_channel: 'MIT OpenCourseWare',
+        description: 'Rigorous algorithms lectures covering data structures, sorting, graphs, and dynamic programming.',
+      },
+    ],
+  },
+  {
+    topic_slug: 'topic-h-neural-networks',
+    subject_slug: 'h-neural-networks',
+    slug: 'neural-networks-intuitive-mechanics',
+    title: 'Neural Networks: Weights, Activations, Loss & Backpropagation',
+    level: 'beginner',
+    reading_time_minutes: 11,
+    is_daily_feature: false,
+    verification_status: 'verified',
+    content: {
+      introduction:
+        'Artificial neural networks are parameterized mathematical functions that learn patterns from data by iteratively adjusting millions or billions of numerical weights.',
+      what_is_this:
+        'A neural network composes layers of linear matrix multiplications followed by non-linear activation functions to map raw inputs (images, text, audio) to predictions.',
+      why_understand:
+        'Knowing how gradient descent and backpropagation actually work prevents treating modern AI as magic and clarifies both its power and its failure modes.',
+      simple_explanation:
+        'Imagine tuning thousands of dimmer dials until a circuit lights up the right answer. A neural network measures how wrong its guess was (loss) and nudges each dial slightly in the direction that reduces error (gradient descent).',
+      detailed_explanation:
+        'Each neuron computes a weighted sum of inputs plus a bias, then applies a non-linear function such as ReLU or GELU. During training, a loss function quantifies prediction error, and backpropagation applies the chain rule of calculus backward through every layer to compute how much each weight contributed to the error.',
+      real_world_examples: [
+        {
+          title: 'Handwritten Digit Recognition',
+          description:
+            'A 784-pixel grayscale grid passes through hidden edge-detecting layers to output probabilities across digits 0 through 9.',
+        },
+      ],
+      important_concepts: [
+        { term: 'Gradient Descent', explanation: 'Optimization algorithm stepping parameters downhill along the negative gradient of the loss surface.' },
+        { term: 'Backpropagation', explanation: 'Efficient reverse-mode application of the chain rule to compute parameter gradients.' },
+      ],
+      historical_background:
+        'Beginning with McCulloch & Pitts (1943) and Rosenblatt’s Perceptron (1958), neural networks surged after Rumelhart, Hinton & Williams (1986) popularized backpropagation and modern GPU scaling unlocked deep learning.',
+      practical_applications: [
+        'Inspect training vs. validation loss curves to detect overfitting early.',
+      ],
+      common_misconceptions: [
+        {
+          misconception: 'Neural networks understand meaning the way humans experience consciousness.',
+          reality:
+            'They optimize statistical representations over training distributions and can hallucinate confidently outside those boundaries.',
+        },
+      ],
+      important_terminology: [
+        { term: 'Activation Function', definition: 'Non-linear mapping (e.g., ReLU, sigmoid) enabling networks to approximate complex functions.' },
+        { term: 'Epoch', definition: 'One complete pass through the entire training dataset.' },
+      ],
+      key_takeaways: [
+        'Deep learning is linear algebra + calculus (chain rule) + iterative optimization over data.',
+        'Always pair model capability with rigorous out-of-sample evaluation.',
+      ],
+    },
+    references: [
+      {
+        citation_text: '3Blue1Brown — Deep Learning Series & Foundations',
+        source_title: 'Neural Networks Explained Visually',
+        source_url: 'https://www.3blue1brown.com/topics/neural-networks',
+        publisher: '3Blue1Brown',
+        source_type: 'institutional',
+      },
+    ],
+    resources: [
+      {
+        resource_type: 'video',
+        title: 'But what is a neural network? | Deep Learning Chapter 1',
+        url: 'https://www.youtube.com/watch?v=aircAruvnKk',
+        author_or_channel: '3Blue1Brown',
+        description: 'Over 15M+ views—universally regarded as the clearest visual introduction to neural networks.',
+      },
+    ],
+  },
+  {
+    topic_slug: 'topic-q-stoicism',
+    subject_slug: 'q-stoicism',
+    slug: 'stoicism-practical-character-and-resilience',
+    title: 'Stoicism: The Dichotomy of Control & Virtue in Action',
+    level: 'beginner',
+    reading_time_minutes: 9,
+    is_daily_feature: false,
+    verification_status: 'verified',
+    content: {
+      introduction:
+        'Founded in Athens around 300 BCE by Zeno of Citium, Stoicism is a practical philosophy of moral character, civic duty, and emotional steadiness under pressure.',
+      what_is_this:
+        'Stoicism teaches that genuine flourishing (eudaimonia) depends not on wealth, status, or luck, but on cultivating four virtues: Wisdom, Courage, Justice, and Temperance.',
+      why_understand:
+        'Modern life overwhelms attention with outrage and outcomes you cannot command. Stoicism trains you to pour 100% of your energy into your own choices and character.',
+      simple_explanation:
+        'Divide every event into two columns: things wholly up to you (your integrity, effort, and response) and things not wholly up to you (other people’s opinions, weather, past events). Master the first and accept the second calmly.',
+      detailed_explanation:
+        'Epictetus opened the Enchiridion with this exact distinction. Stoics are not emotionless ("lowercase stoic"); rather, they distinguish involuntary first impressions from rational assent—pausing before reacting in anger, fear, or vanity.',
+      real_world_examples: [
+        {
+          title: 'Premeditatio Malorum (Pre-rehearsing Adversity)',
+          description:
+            'Seneca and Marcus Aurelius practiced mentally rehearsing delays, criticism, or setbacks each morning so difficulties never caught their judgment off guard.',
+        },
+      ],
+      important_concepts: [
+        { term: 'Dichotomy of Control', explanation: 'Distinguishing internal agency (judgments, choices) from external outcomes.' },
+        { term: 'Amor Fati', explanation: 'Meeting unchangeable reality constructively as raw material for virtue.' },
+      ],
+      historical_background:
+        'Spanning Zeno, Cleanthes, and Chrysippus in Greece to Seneca, Musonius Rufus, Epictetus (a formerly enslaved teacher), and Emperor Marcus Aurelius in Rome.',
+      practical_applications: [
+        'Keep a brief evening reflection journal asking: Where did I act wisely today, and where can I improve tomorrow?',
+      ],
+      common_misconceptions: [
+        {
+          misconception: 'Stoicism means suppressing emotions or withdrawing from society.',
+          reality:
+            'Classical Stoics emphasized active civic justice and warmth while preventing destructive passions from hijacking reason.',
+        },
+      ],
+      important_terminology: [
+        { term: 'Eudaimonia', definition: 'Human flourishing through rational excellence and moral integrity.' },
+        { term: 'Prosoche', definition: 'Continuous mindful attention to one’s own thoughts and actions.' },
+      ],
+      key_takeaways: [
+        'Focus relentlessly on your choices, effort, and character.',
+        'Read primary sources: Epictetus’ Discourses, Seneca’s Letters, Marcus Aurelius’ Meditations.',
+      ],
+    },
+    references: [
+      {
+        citation_text: 'Stanford Encyclopedia of Philosophy — Stoicism',
+        source_title: 'Stoicism',
+        source_url: 'https://plato.stanford.edu/entries/stoicism/',
+        publisher: 'Stanford University',
+        source_type: 'academic',
+      },
+    ],
+    resources: [
+      {
+        resource_type: 'video',
+        title: 'Crash Course Philosophy — Complete Series',
+        url: 'https://www.youtube.com/watch?v=Ra1Dmz-5HjU&list=PL8dPuuaLjXtNgK6MZPWdYldOHQYQBoSIJ',
+        author_or_channel: 'CrashCourse',
+        description: 'Clear 46-episode philosophy series covering ancient ethics, logic, and Stoic ideas.',
+      },
+      {
+        resource_type: 'reading',
+        title: 'r/Stoicism Community Wiki & Primary Texts',
+        url: 'https://www.reddit.com/r/Stoicism/',
+        author_or_channel: 'Reddit — r/Stoicism',
+        description: 'Active community reading classical Stoic texts and applying practical ethics.',
+      },
+    ],
+  },
+  {
+    topic_slug: 'topic-ad-strength-training',
+    subject_slug: 'ad-strength-training',
+    slug: 'strength-training-progressive-overload',
+    title: 'Strength Training: Progressive Overload, Mechanics & Recovery',
+    level: 'beginner',
+    reading_time_minutes: 10,
+    is_daily_feature: false,
+    verification_status: 'verified',
+    content: {
+      medical_disclaimer:
+        'Educational Information Notice: This module explains general exercise physiology principles and is not personalized medical or rehabilitation advice. Consult a qualified clinician before starting intense training if you have pre-existing injuries or medical conditions.',
+      introduction:
+        'Resistance training builds muscular strength, bone mineral density, joint stability, and metabolic health across every decade of adult life.',
+      what_is_this:
+        'Strength training applies controlled mechanical tension to skeletal muscle and connective tissue, stimulating adaptation during rest and nutrition.',
+      why_understand:
+        'Consistent compound movement patterns protect long-term physical autonomy, posture, and injury resilience far better than random high-fatigue workouts.',
+      simple_explanation:
+        'Pick fundamental movement patterns (squat, hinge, horizontal push, horizontal pull, vertical push, vertical pull, carry), lift with strict technique, and gradually add small amounts of weight or repetitions over weeks.',
+      detailed_explanation:
+        'Muscular hypertrophy and neural strength rely on mechanical tension near muscular failure (typically 1–3 reps in reserve), adequate weekly set volume (often ~10–20 hard sets per muscle group depending on experience), sufficient daily protein, and 7–9 hours of sleep.',
+      real_world_examples: [
+        {
+          title: 'Double Progression Model',
+          description:
+            'Target 3 sets of 8–12 reps. Stay at the same weight until you complete 3x12 cleanly, then increase the load slightly and rebuild from 3x8.',
+        },
+      ],
+      important_concepts: [
+        { term: 'Progressive Overload', explanation: 'Gradually increasing training demand (load, reps, or technical control) over time.' },
+        { term: 'RPE / RIR', explanation: 'Rating of Perceived Exertion / Reps In Reserve—measuring proximity to muscular failure.' },
+      ],
+      historical_background:
+        'From ancient Greek stone lifting (Milo of Croton’s progression legend) to 20th-century progressive resistance protocols formalized by Thomas DeLorme.',
+      practical_applications: [
+        'Log every workout’s weights and reps in a notebook or tracker to ensure objective progress.',
+        'Prioritize full range of motion and controlled eccentric lowering over ego-lifting.',
+      ],
+      common_misconceptions: [
+        {
+          misconception: 'Muscle soreness proves a workout was effective.',
+          reality:
+            'Soreness reflects novel stimulus, not necessarily superior growth; consistent progressive performance over months drives adaptation.',
+        },
+      ],
+      important_terminology: [
+        { term: 'Compound Movement', definition: 'Multi-joint exercise recruiting large muscle groups (e.g., squat, deadlift, row, press).' },
+        { term: 'Eccentric Phase', definition: 'Controlled lengthening of a muscle under load.' },
+      ],
+      key_takeaways: [
+        'Master technique first, then progress steadily over months and years.',
+        'Muscle and strength are built during recovery—sleep and protein matter as much as training.',
+      ],
+    },
+    references: [
+      {
+        citation_text: 'WHO Guidelines on Physical Activity and Sedentary Behaviour',
+        source_title: 'WHO Physical Activity Guidelines',
+        source_url: 'https://www.who.int/publications/i/item/9789240015128',
+        publisher: 'World Health Organization',
+        source_type: 'institutional',
+      },
+    ],
+    resources: [
+      {
+        resource_type: 'video',
+        title: 'Jeff Nippard — Science-Based Strength & Technique Guides',
+        url: 'https://www.youtube.com/@JeffNippard',
+        author_or_channel: 'Jeff Nippard',
+        description: 'Peer-reviewed biomechanics, hypertrophy fundamentals, and clean lifting technique.',
+      },
+      {
+        resource_type: 'reading',
+        title: 'r/fitness Evidence-Based Training Wiki',
+        url: 'https://www.reddit.com/r/fitness/',
+        author_or_channel: 'Reddit — r/fitness',
+        description: 'Structured beginner & intermediate barbell/dumbbell routines vetted by lifters.',
+      },
+    ],
+  },
+  {
+    topic_slug: 'sport-chess',
+    subject_slug: 'sp-all-disciplines',
+    slug: 'chess-rules-tactics-and-positional-strategy',
+    title: 'Chess: Laws, Piece Value, Tactical Motifs & Endgame Strategy',
+    level: 'beginner',
+    reading_time_minutes: 10,
+    is_daily_feature: false,
+    verification_status: 'verified',
+    content: {
+      introduction:
+        'Governed globally by FIDE (International Chess Federation), chess is a two-player deterministic strategy game on an 8×8 board where victory comes from checkmating the opponent’s King.',
+      what_is_this:
+        'Chess blends short-term calculation (tactics) with long-term structural judgment (pawn structure, king safety, piece activity, and endgame precision).',
+      why_understand:
+        'Chess trains disciplined calculation, pattern recognition, patience under time pressure, and accountability—every mistake on the board is visible and instructive.',
+      simple_explanation:
+        'Open the game by fighting for the center squares, developing Knights and Bishops quickly, and castling your King to safety before launching attacks.',
+      detailed_explanation:
+        'Relative piece values guide exchanges: Pawn (1), Knight (3), Bishop (3), Rook (5), Queen (9). Most beginner games are decided by tactical patterns—forks, pins, skewers, discovered attacks, and hanging pieces—whereas master play balances dynamic piece activity against static pawn weaknesses.',
+      real_world_examples: [
+        {
+          title: 'The Knight Fork',
+          description:
+            'Because a Knight jumps in an L-shape and cannot be blocked, landing a Knight where it attacks both King and Queen simultaneously wins decisive material.',
+        },
+      ],
+      important_concepts: [
+        { term: 'Pin & Skewer', explanation: 'Restricting an enemy piece along a rank, file, or diagonal because moving it exposes a higher-value piece behind it.' },
+        { term: 'Castling', explanation: 'Special single-move maneuver tucking the King behind pawns while activating a Rook toward the center.' },
+      ],
+      historical_background:
+        'Evolved from ancient Indian chaturanga (6th century CE) via Persian shatranj into modern European rules in the late 15th century, with official World Championships beginning in 1886.',
+      practical_applications: [
+        'Run a 3-question blunder check on every move: Checks, Captures, Threats (both yours and your opponent’s).',
+      ],
+      common_misconceptions: [
+        {
+          misconception: 'Beginners need to memorize 15-move opening theory lines.',
+          reality:
+            'Sound opening principles (center control, piece development, king safety) plus daily tactical puzzles beat rote memorization.',
+        },
+      ],
+      important_terminology: [
+        { term: 'Zugzwang', definition: 'Situation where any legal move worsens a player’s position.' },
+        { term: 'En Passant', definition: 'Special pawn capture available immediately after an opponent’s pawn advances two squares past yours.' },
+      ],
+      key_takeaways: [
+        'Control the center, develop minor pieces, and castle early.',
+        'Check for Checks, Captures, and Threats before committing to a move.',
+      ],
+    },
+    references: [
+      {
+        citation_text: 'FIDE — Laws of Chess',
+        source_title: 'FIDE Handbook: Laws of Chess',
+        source_url: 'https://handbook.fide.com/chapter/E012023',
+        publisher: 'International Chess Federation (FIDE)',
+        source_type: 'institutional',
+      },
+    ],
+    resources: [
+      {
+        resource_type: 'video',
+        title: 'GothamChess — Chess Fundamentals & Strategy',
+        url: 'https://www.youtube.com/@GothamChess',
+        author_or_channel: 'GothamChess',
+        description: 'Top-viewed chess instructional channel covering openings, tactics, and endgames.',
+      },
+      {
+        resource_type: 'reading',
+        title: 'r/chess Community & Puzzle Discussions',
+        url: 'https://www.reddit.com/r/chess/',
+        author_or_channel: 'Reddit — r/chess',
+        description: 'Daily tactical puzzles, tournament recaps, and game analysis.',
       },
     ],
   },

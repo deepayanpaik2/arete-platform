@@ -10,12 +10,36 @@ import {
   CheckCircle2,
   ExternalLink,
   FileEdit,
-  HelpCircle,
+  MessageSquare,
   PlayCircle,
   ShieldAlert,
 } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { getDomainGuide } from '@/data/domain-knowledge-guides';
 import type { DifficultyLevel, LessonRecord } from '@/types/database';
+
+function getYoutubeEmbedUrl(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (!parsed.hostname.includes('youtube.com') && !parsed.hostname.includes('youtu.be')) {
+      return null;
+    }
+    const v = parsed.searchParams.get('v');
+    const list = parsed.searchParams.get('list');
+    if (v) {
+      return list
+        ? `https://www.youtube-nocookie.com/embed/${v}?list=${list}`
+        : `https://www.youtube-nocookie.com/embed/${v}`;
+    }
+    if (list) {
+      return `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 interface QuizQuestionUI {
   id: string;
@@ -84,6 +108,7 @@ export function LessonExperience({
   const [bookmarked, setBookmarked] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [activeEmbedUrl, setActiveEmbedUrl] = useState<string | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [quizResult, setQuizResult] = useState<{
     score: number;
@@ -243,6 +268,19 @@ export function LessonExperience({
   const content = activeLesson?.content ?? {};
   const readings = activeResources.filter((r) => r.resource_type !== 'video');
   const videos = activeResources.filter((r) => r.resource_type === 'video');
+  const domainGuide = getDomainGuide(
+    topic.subjects?.categories?.code ?? 'A',
+    topic.program_type
+  );
+  const displayVideos =
+    videos.length > 0
+      ? videos.map((v) => ({
+          title: v.title,
+          url: v.url ?? '',
+          channel: v.author_or_channel ?? 'Recommended Lecture',
+          description: v.description ?? '',
+        }))
+      : domainGuide.videos;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -356,57 +394,195 @@ export function LessonExperience({
         </div>
       )}
 
-      {/* Editorial Placeholder when level or full manuscript is awaiting publication */}
+      {/* Rich Topic Study Guide when bespoke 17-section manuscript for this level is awaiting publication */}
       {!activeLesson || activeLesson.level !== selectedLevel ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 sm:p-10">
-          <div className="flex items-start gap-3">
-            <FileEdit className="h-6 w-6 shrink-0 text-[var(--accent-bronze)]" />
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--accent-bronze)]">
-                Editorial Queue • {selectedLevel} Level
-              </p>
-              <h2 className="font-display mt-2 text-3xl text-[var(--fg-primary)]">
-                Lesson Awaiting Editorial Publication
-              </h2>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--fg-secondary)]">
-                This topic is registered in the ARETE curriculum database, and its{' '}
-                <strong>{selectedLevel}</strong>-level 17-section manuscript is currently awaiting
-                editorial authorship and primary-source verification. ARETE never generates
-                unverified statistics, citations, or historical claims to fill missing lessons.
-              </p>
+        <div className="mt-8 space-y-6">
+          <div className="arete-card rounded-2xl p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-bronze-soft)] px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-[var(--accent-bronze)]">
+                <FileEdit className="h-3.5 w-3.5" />
+                Foundational Study Guide • {selectedLevel} Level Manuscript Queued
+              </span>
+              <span className="font-mono text-xs text-[var(--fg-muted)]">
+                {topic.subjects?.categories?.name ?? 'Curriculum'}
+              </span>
+            </div>
 
-              {Boolean(topic.metadata && Object.keys(topic.metadata).length > 0) && (
-                <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
-                  <p className="font-mono text-xs font-semibold uppercase text-[var(--fg-muted)]">
-                    Verified Curriculum Metadata
-                  </p>
-                  <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
-                    {Object.entries(topic.metadata).map(([k, v]) => (
-                      <div key={k}>
-                        <dt className="font-mono uppercase text-[10px] text-[var(--fg-muted)]">{k.replace(/_/g, ' ')}</dt>
-                        <dd className="text-[var(--fg-primary)]">{String(v)}</dd>
+            <h2 className="font-display mt-4 text-3xl text-[var(--fg-primary)]">
+              Understanding {topic.name}
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-[var(--fg-secondary)]">
+              {topic.summary}
+            </p>
+            <p className="mt-3 text-sm leading-7 text-[var(--fg-secondary)]">
+              {domainGuide.studyFramework}
+            </p>
+
+            {domainGuide.howToMaster.length > 0 && (
+              <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent-bronze)]">
+                  How to Master This Subject
+                </p>
+                <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                  {domainGuide.howToMaster.map((step, idx) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {Boolean(topic.metadata && Object.keys(topic.metadata).length > 0) && (
+              <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <p className="font-mono text-xs font-semibold uppercase text-[var(--fg-muted)]">
+                  Verified Topic Record
+                </p>
+                <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
+                  {Object.entries(topic.metadata).map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="font-mono uppercase text-[10px] text-[var(--fg-muted)]">
+                        {k.replace(/_/g, ' ')}
+                      </dt>
+                      <dd className="text-[var(--fg-primary)]">{String(v)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </div>
+
+          {/* Curated Top-Viewed YouTube Videos & Lectures */}
+          <section className="arete-card rounded-2xl p-6 sm:p-7">
+            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
+              <PlayCircle className="h-4 w-4" />
+              <span>Recommended Top-Viewed Video Lectures</span>
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {displayVideos.map((vid, idx) => {
+                const embedUrl = getYoutubeEmbedUrl(vid.url);
+                const isPlaying = activeEmbedUrl === embedUrl && Boolean(embedUrl);
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
+                  >
+                    <p className="font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
+                      {vid.channel}
+                    </p>
+                    <h3 className="mt-1 text-sm font-semibold text-[var(--fg-primary)]">
+                      {vid.title}
+                    </h3>
+                    <p className="mt-1.5 leading-relaxed text-[var(--fg-secondary)]">
+                      {vid.description}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      {embedUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveEmbedUrl(isPlaying ? null : embedUrl)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)]"
+                        >
+                          <PlayCircle className="h-3.5 w-3.5" />
+                          <span>{isPlaying ? 'Hide Player' : 'Watch Inside ARETE'}</span>
+                        </button>
+                      )}
+                      <a
+                        href={vid.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)] hover:underline"
+                      >
+                        <span>Open on YouTube</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                    {isPlaying && embedUrl && (
+                      <div className="mt-3 aspect-video overflow-hidden rounded-lg border border-[var(--border-subtle)]">
+                        <iframe
+                          src={embedUrl}
+                          title={vid.title}
+                          className="h-full w-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
                       </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
 
-              <div className="mt-6 flex flex-wrap gap-3">
+          {/* Best Curated Reddit & ARETE Discussions + Authoritative References */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <section className="arete-card rounded-2xl p-6">
+              <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
+                <MessageSquare className="h-4 w-4" />
+                <span>Best Reddit & Academy Discussions</span>
+              </div>
+              <ul className="mt-4 space-y-3 text-xs">
+                {domainGuide.subreddits.map((sub) => (
+                  <li
+                    key={sub.name}
+                    className="rounded-xl border border-[var(--border-subtle)] p-3"
+                  >
+                    <a
+                      href={sub.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono font-semibold text-[var(--fg-primary)] hover:underline"
+                    >
+                      <span>{sub.name}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <p className="mt-1 text-[var(--fg-secondary)]">{sub.why}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)]"
+                  href={`/community?c=${domainGuide.areteCommunitySlug}`}
+                  className="rounded-lg bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)]"
                 >
-                  <span>Author in Editor Studio</span>
+                  Discuss on ARETE / {domainGuide.areteCommunitySlug}
                 </Link>
                 <Link
                   href="/qa"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-4 py-2 text-xs font-medium text-[var(--fg-primary)]"
+                  className="rounded-lg border border-[var(--border-strong)] px-3.5 py-2 text-xs font-medium"
                 >
-                  <HelpCircle className="h-3.5 w-3.5" />
-                  <span>Ask Community Q&A</span>
+                  Ask in Q&A
                 </Link>
               </div>
-            </div>
+            </section>
+
+            <section className="arete-card rounded-2xl p-6">
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
+                Primary References & Editorial Action
+              </p>
+              <ul className="mt-4 space-y-2.5 text-xs">
+                {domainGuide.references.map((ref) => (
+                  <li key={ref.url} className="rounded-xl border border-[var(--border-subtle)] p-3">
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--fg-primary)] hover:underline"
+                    >
+                      <span>{ref.title}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <p className="mt-0.5 text-[var(--fg-muted)]">{ref.publisher}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-bronze)] hover:underline"
+                >
+                  <span>Editors: Write full 17-section lesson in Admin Studio →</span>
+                </Link>
+              </div>
+            </section>
           </div>
         </div>
       ) : (
@@ -583,48 +759,121 @@ export function LessonExperience({
           )}
 
           {/* 13, 14, 15: Further Reading, Videos, References */}
+          <section className="arete-card rounded-2xl p-6 sm:p-7">
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
+              Section 14 • Recommended Top-Viewed Videos
+            </p>
+            <h2 className="font-display mt-1 text-2xl text-[var(--fg-primary)]">
+              Video Lectures & Visual Explainers
+            </h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {displayVideos.map((vid, idx) => {
+                const embedUrl = getYoutubeEmbedUrl(vid.url);
+                const isPlaying = activeEmbedUrl === embedUrl && Boolean(embedUrl);
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
+                  >
+                    <p className="font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
+                      {vid.channel}
+                    </p>
+                    <h3 className="mt-1 text-sm font-semibold text-[var(--fg-primary)]">
+                      {vid.title}
+                    </h3>
+                    {vid.description && (
+                      <p className="mt-1.5 text-[var(--fg-secondary)]">{vid.description}</p>
+                    )}
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      {embedUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveEmbedUrl(isPlaying ? null : embedUrl)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)]"
+                        >
+                          <PlayCircle className="h-3.5 w-3.5" />
+                          <span>{isPlaying ? 'Hide Player' : 'Watch Inside ARETE'}</span>
+                        </button>
+                      )}
+                      <a
+                        href={vid.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)] hover:underline"
+                      >
+                        <span>Open on YouTube</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                    {isPlaying && embedUrl && (
+                      <div className="mt-3 aspect-video overflow-hidden rounded-lg border border-[var(--border-subtle)]">
+                        <iframe
+                          src={embedUrl}
+                          title={vid.title}
+                          className="h-full w-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           <div className="grid gap-6 md:grid-cols-2">
             <section className="arete-card rounded-2xl p-6">
               <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
-                Sections 13 & 14
+                Section 13 & Best Reddit Communities
               </p>
               <h2 className="font-display mt-1 text-2xl text-[var(--fg-primary)]">
-                Further Reading & Videos
+                Further Reading & Discussions
               </h2>
-              {readings.length === 0 && videos.length === 0 ? (
-                <p className="mt-3 text-xs text-[var(--fg-muted)]">No supplemental resources attached yet.</p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {[...readings, ...videos].map((res) => (
-                    <li key={res.id} className="rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
-                        {res.resource_type === 'video' ? (
-                          <PlayCircle className="h-3.5 w-3.5" />
-                        ) : (
-                          <BookOpen className="h-3.5 w-3.5" />
-                        )}
-                        <span>{res.resource_type}</span>
-                      </div>
-                      {res.url ? (
-                        <a
-                          href={res.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--fg-primary)] hover:underline"
-                        >
-                          <span>{res.title}</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : (
-                        <p className="mt-1 font-semibold text-[var(--fg-primary)]">{res.title}</p>
-                      )}
-                      {res.description && (
-                        <p className="mt-1 text-[var(--fg-secondary)]">{res.description}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul className="mt-4 space-y-3">
+                {readings.map((res) => (
+                  <li key={res.id} className="rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>{res.resource_type}</span>
+                    </div>
+                    {res.url ? (
+                      <a
+                        href={res.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--fg-primary)] hover:underline"
+                      >
+                        <span>{res.title}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : (
+                      <p className="mt-1 font-semibold text-[var(--fg-primary)]">{res.title}</p>
+                    )}
+                    {res.description && (
+                      <p className="mt-1 text-[var(--fg-secondary)]">{res.description}</p>
+                    )}
+                  </li>
+                ))}
+                {domainGuide.subreddits.map((sub) => (
+                  <li key={sub.name} className="rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span>Curated Reddit Community</span>
+                    </div>
+                    <a
+                      href={sub.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 font-mono font-semibold text-[var(--fg-primary)] hover:underline"
+                    >
+                      <span>{sub.name}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <p className="mt-1 text-[var(--fg-secondary)]">{sub.why}</p>
+                  </li>
+                ))}
+              </ul>
             </section>
 
             <section className="arete-card rounded-2xl p-6">
