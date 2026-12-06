@@ -257,10 +257,10 @@ export const FEATURED_LESSONS: SeedLessonBundle[] = [
       },
       {
         resource_type: 'video',
-        title: 'Samvidhaan: The Making of the Constitution of India (Episode 1/10)',
-        url: 'https://www.youtube.com/watch?v=A32w2W4_7lo',
-        author_or_channel: 'Sansad TV (Rajya Sabha TV)',
-        description: 'Acclaimed 10-part historical series dramatizing the Constituent Assembly debates.',
+        title: 'Indus Valley & Early India: Crash Course World History',
+        url: 'https://www.youtube.com/watch?v=n7ndRwqJYDM',
+        author_or_channel: 'CrashCourse',
+        description: 'Visual historical overview of early Indian civilization alongside constitutional heritage.',
       },
     ],
     quiz: {

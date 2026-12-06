@@ -17,6 +17,18 @@ import {
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { getDomainGuide } from '@/data/domain-knowledge-guides';
 import type { DifficultyLevel, LessonRecord } from '@/types/database';
+import type {
+  LiveRedditPost,
+  LiveTopicVideo,
+  LiveWikipediaSummary,
+} from '@/app/api/topic-intel/route';
+
+function formatViewCount(views: number | null): string | null {
+  if (!views) return null;
+  if (views >= 1_000_000) return `${(views / 1_000_000).toFixed(1)}M views`;
+  if (views >= 1_000) return `${Math.round(views / 1_000)}K views`;
+  return `${views} views`;
+}
 
 function getYoutubeEmbedUrl(rawUrl: string | null | undefined): string | null {
   if (!rawUrl) return null;
@@ -109,6 +121,15 @@ export function LessonExperience({
   const [completed, setCompleted] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [activeEmbedUrl, setActiveEmbedUrl] = useState<string | null>(null);
+  const [intel, setIntel] = useState<{
+    wikipedia: LiveWikipediaSummary | null;
+    youtubeConfigured: boolean;
+    videos: LiveTopicVideo[];
+    youtubeTopViewedSearchUrl: string;
+    redditConfigured: boolean;
+    redditPosts: LiveRedditPost[];
+    redditTopSearchUrl: string;
+  } | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [quizResult, setQuizResult] = useState<{
     score: number;
@@ -128,6 +149,26 @@ export function LessonExperience({
   const activeQuiz = activeLesson
     ? quizzes.find((q) => q.lesson_id === activeLesson.id) ?? null
     : null;
+
+  // Fetch live Wikipedia summary, top-viewed YouTube videos, and top Reddit threads
+  useEffect(() => {
+    let active = true;
+    const catCode = topic.subjects?.categories?.code ?? 'A';
+    const url = `/api/topic-intel?topic=${encodeURIComponent(
+      topic.name
+    )}&category=${encodeURIComponent(catCode)}&program=${encodeURIComponent(topic.program_type)}`;
+
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setIntel(data);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [topic.name, topic.program_type, topic.subjects?.categories?.code]);
 
   // Sync user bookmark & completion status + subscribe to cross-session realtime updates
   useEffect(() => {
@@ -272,15 +313,144 @@ export function LessonExperience({
     topic.subjects?.categories?.code ?? 'A',
     topic.program_type
   );
-  const displayVideos =
+  const displayVideos: LiveTopicVideo[] =
     videos.length > 0
-      ? videos.map((v) => ({
-          title: v.title,
-          url: v.url ?? '',
-          channel: v.author_or_channel ?? 'Recommended Lecture',
-          description: v.description ?? '',
-        }))
-      : domainGuide.videos;
+      ? videos.map((v, i) => {
+          const embedUrl = getYoutubeEmbedUrl(v.url);
+          const match = (v.url ?? '').match(/[?&]v=([^&]+)/);
+          return {
+            id: match?.[1] ?? `res-${i}`,
+            title: v.title,
+            channel: v.author_or_channel ?? 'Recommended Lecture',
+            url: v.url ?? '',
+            embedUrl,
+            thumbnailUrl: match?.[1] ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : null,
+            viewCount: null,
+            description: v.description ?? '',
+          };
+        })
+      : intel?.videos && intel.videos.length > 0
+      ? intel.videos
+      : domainGuide.videos.map((v, i) => {
+          const match = v.url.match(/[?&]v=([^&]+)/);
+          return {
+            id: match?.[1] ?? `guide-${i}`,
+            title: v.title,
+            channel: v.channel,
+            url: v.url,
+            embedUrl: getYoutubeEmbedUrl(v.url),
+            thumbnailUrl: match?.[1] ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : null,
+            viewCount: null,
+            description: v.description,
+          };
+        });
+
+  const renderVideosSection = (sectionLabel: string) => (
+    <section className="arete-card rounded-2xl p-6 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
+            <PlayCircle className="h-4 w-4" />
+            <span>{sectionLabel}</span>
+          </div>
+          <h2 className="font-display mt-1 text-2xl text-[var(--fg-primary)]">
+            Top-Viewed Video Lectures & Visual Explainers
+          </h2>
+        </div>
+        {intel?.youtubeTopViewedSearchUrl && (
+          <a
+            href={intel.youtubeTopViewedSearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-muted)]"
+          >
+            <span>All Top-Viewed on YouTube</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )}
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {displayVideos.map((vid, idx) => {
+          const embedUrl = vid.embedUrl ?? getYoutubeEmbedUrl(vid.url);
+          const isPlaying = activeEmbedUrl === embedUrl && Boolean(embedUrl);
+          const viewsLabel = formatViewCount(vid.viewCount);
+          return (
+            <div
+              key={`${vid.id}-${idx}`}
+              className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs"
+            >
+              {isPlaying && embedUrl ? (
+                <div className="aspect-video w-full border-b border-[var(--border-subtle)]">
+                  <iframe
+                    src={embedUrl}
+                    title={vid.title}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ) : vid.thumbnailUrl ? (
+                <button
+                  type="button"
+                  onClick={() => embedUrl && setActiveEmbedUrl(embedUrl)}
+                  className="group relative block aspect-video w-full overflow-hidden border-b border-[var(--border-subtle)] bg-black"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={vid.thumbnailUrl}
+                    alt={vid.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover opacity-90 transition group-hover:scale-[1.02] group-hover:opacity-100"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-white">
+                      <PlayCircle className="h-4 w-4 text-[var(--accent-bronze)]" />
+                      <span>Play</span>
+                    </span>
+                  </span>
+                </button>
+              ) : null}
+
+              <div className="p-4">
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase">
+                  <span className="text-[var(--accent-bronze)]">{vid.channel}</span>
+                  {viewsLabel && <span className="text-[var(--fg-muted)]">{viewsLabel}</span>}
+                </div>
+                <h3 className="mt-1 text-sm font-semibold text-[var(--fg-primary)]">{vid.title}</h3>
+                {vid.description && (
+                  <p className="mt-1.5 line-clamp-2 leading-relaxed text-[var(--fg-secondary)]">
+                    {vid.description}
+                  </p>
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  {embedUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveEmbedUrl(isPlaying ? null : embedUrl)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)]"
+                    >
+                      <PlayCircle className="h-3.5 w-3.5" />
+                      <span>{isPlaying ? 'Close Player' : 'Watch Inside ARETE'}</span>
+                    </button>
+                  )}
+                  <a
+                    href={vid.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)] hover:underline"
+                  >
+                    <span>Open on YouTube</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -418,6 +588,49 @@ export function LessonExperience({
               {domainGuide.studyFramework}
             </p>
 
+            {intel?.wikipedia && (
+              <div className="mt-5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-bronze)]">
+                    Encyclopedic Knowledge Brief (Wikipedia Live API)
+                  </span>
+                  <a
+                    href={intel.wikipedia.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--accent-primary)] hover:underline"
+                  >
+                    <span>Full Wikipedia Entry</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+                <div className="mt-3 flex flex-col gap-4 sm:flex-row">
+                  {intel.wikipedia.thumbnailUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={intel.wikipedia.thumbnailUrl}
+                      alt={intel.wikipedia.title}
+                      loading="lazy"
+                      className="h-32 w-32 shrink-0 rounded-lg border border-[var(--border-subtle)] object-cover"
+                    />
+                  )}
+                  <div>
+                    <h3 className="font-semibold text-[var(--fg-primary)]">
+                      {intel.wikipedia.title}
+                    </h3>
+                    {intel.wikipedia.description && (
+                      <p className="font-mono text-[11px] text-[var(--fg-muted)]">
+                        {intel.wikipedia.description}
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs leading-6 text-[var(--fg-secondary)]">
+                      {intel.wikipedia.extract}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {domainGuide.howToMaster.length > 0 && (
               <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
                 <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent-bronze)]">
@@ -450,76 +663,46 @@ export function LessonExperience({
             )}
           </div>
 
-          {/* Curated Top-Viewed YouTube Videos & Lectures */}
-          <section className="arete-card rounded-2xl p-6 sm:p-7">
-            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
-              <PlayCircle className="h-4 w-4" />
-              <span>Recommended Top-Viewed Video Lectures</span>
-            </div>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {displayVideos.map((vid, idx) => {
-                const embedUrl = getYoutubeEmbedUrl(vid.url);
-                const isPlaying = activeEmbedUrl === embedUrl && Boolean(embedUrl);
-                return (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
-                  >
-                    <p className="font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
-                      {vid.channel}
-                    </p>
-                    <h3 className="mt-1 text-sm font-semibold text-[var(--fg-primary)]">
-                      {vid.title}
-                    </h3>
-                    <p className="mt-1.5 leading-relaxed text-[var(--fg-secondary)]">
-                      {vid.description}
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      {embedUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveEmbedUrl(isPlaying ? null : embedUrl)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)]"
-                        >
-                          <PlayCircle className="h-3.5 w-3.5" />
-                          <span>{isPlaying ? 'Hide Player' : 'Watch Inside ARETE'}</span>
-                        </button>
-                      )}
-                      <a
-                        href={vid.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)] hover:underline"
-                      >
-                        <span>Open on YouTube</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                    {isPlaying && embedUrl && (
-                      <div className="mt-3 aspect-video overflow-hidden rounded-lg border border-[var(--border-subtle)]">
-                        <iframe
-                          src={embedUrl}
-                          title={vid.title}
-                          className="h-full w-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          {renderVideosSection('Live Video & Lecture Feed')}
 
           {/* Best Curated Reddit & ARETE Discussions + Authoritative References */}
           <div className="grid gap-6 md:grid-cols-2">
             <section className="arete-card rounded-2xl p-6">
-              <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
-                <MessageSquare className="h-4 w-4" />
-                <span>Best Reddit & Academy Discussions</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
+                  <MessageSquare className="h-4 w-4" />
+                  <span>Best Reddit & Academy Discussions</span>
+                </div>
+                {intel?.redditTopSearchUrl && (
+                  <a
+                    href={intel.redditTopSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--accent-primary)] hover:underline"
+                  >
+                    <span>Top on Reddit</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
               </div>
               <ul className="mt-4 space-y-3 text-xs">
+                {(intel?.redditPosts ?? []).map((rp) => (
+                  <li key={rp.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                    <div className="flex items-center justify-between font-mono text-[10px] text-[var(--fg-muted)]">
+                      <span className="text-[var(--accent-bronze)]">{rp.subreddit}</span>
+                      <span>{rp.score} upvotes • {rp.numComments} comments</span>
+                    </div>
+                    <a
+                      href={rp.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 font-semibold text-[var(--fg-primary)] hover:underline"
+                    >
+                      <span>{rp.title}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
+                  </li>
+                ))}
                 {domainGuide.subreddits.map((sub) => (
                   <li
                     key={sub.name}
@@ -759,68 +942,7 @@ export function LessonExperience({
           )}
 
           {/* 13, 14, 15: Further Reading, Videos, References */}
-          <section className="arete-card rounded-2xl p-6 sm:p-7">
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
-              Section 14 • Recommended Top-Viewed Videos
-            </p>
-            <h2 className="font-display mt-1 text-2xl text-[var(--fg-primary)]">
-              Video Lectures & Visual Explainers
-            </h2>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {displayVideos.map((vid, idx) => {
-                const embedUrl = getYoutubeEmbedUrl(vid.url);
-                const isPlaying = activeEmbedUrl === embedUrl && Boolean(embedUrl);
-                return (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
-                  >
-                    <p className="font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
-                      {vid.channel}
-                    </p>
-                    <h3 className="mt-1 text-sm font-semibold text-[var(--fg-primary)]">
-                      {vid.title}
-                    </h3>
-                    {vid.description && (
-                      <p className="mt-1.5 text-[var(--fg-secondary)]">{vid.description}</p>
-                    )}
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      {embedUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveEmbedUrl(isPlaying ? null : embedUrl)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)]"
-                        >
-                          <PlayCircle className="h-3.5 w-3.5" />
-                          <span>{isPlaying ? 'Hide Player' : 'Watch Inside ARETE'}</span>
-                        </button>
-                      )}
-                      <a
-                        href={vid.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)] hover:underline"
-                      >
-                        <span>Open on YouTube</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                    {isPlaying && embedUrl && (
-                      <div className="mt-3 aspect-video overflow-hidden rounded-lg border border-[var(--border-subtle)]">
-                        <iframe
-                          src={embedUrl}
-                          title={vid.title}
-                          className="h-full w-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          {renderVideosSection('Section 14 • Recommended Top-Viewed Videos')}
 
           <div className="grid gap-6 md:grid-cols-2">
             <section className="arete-card rounded-2xl p-6">

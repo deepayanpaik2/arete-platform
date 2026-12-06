@@ -537,10 +537,16 @@ export const DOMAIN_GUIDES: Record<string, DomainGuide> = {
     ],
     videos: [
       {
-        title: 'Samvidhaan: The Making of the Constitution of India (Episode 1/10)',
-        url: 'https://www.youtube.com/watch?v=A32w2W4_7lo',
+        title: 'Indus Valley Civilization: Crash Course World History #2',
+        url: 'https://www.youtube.com/watch?v=n7ndRwqJYDM',
+        channel: 'CrashCourse',
+        description: 'Foundational visual overview of early Indian civilization, urban planning, and trade.',
+      },
+      {
+        title: 'Samvidhaan: Making of the Constitution of India (Sansad TV)',
+        url: 'https://www.youtube.com/results?search_query=Samvidhaan+Sansad+TV+Episode+1',
         channel: 'Sansad TV (Rajya Sabha TV)',
-        description: 'Critically acclaimed 10-part series dramatizing the Constituent Assembly debates in Parliament.',
+        description: 'Search the official 10-part series dramatizing Constituent Assembly debates.',
       },
     ],
     subreddits: [
