@@ -1,26 +1,141 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #f8f6f1;
+  --bg-surface: #ffffff;
+  --bg-muted: #efeae0;
+  --bg-elevated: #fcfbf8;
+  --fg-primary: #14191f;
+  --fg-secondary: #4a535e;
+  --fg-muted: #6c7580;
+  --border-subtle: #e2dcd0;
+  --border-strong: #c8bfae;
+  --accent-primary: #1b3b5a;
+  --accent-primary-fg: #f8f6f1;
+  --accent-bronze: #9a6b2f;
+  --accent-bronze-soft: #f5ecdc;
+  --accent-viridian: #1f5e4b;
+  --accent-crimson: #8c2f39;
+  --shadow-card: 0 1px 2px rgba(20, 25, 31, 0.04), 0 8px 24px rgba(20, 25, 31, 0.04);
+}
+
+.dark {
+  --bg-canvas: #0d1117;
+  --bg-surface: #131a23;
+  --bg-muted: #1b2430;
+  --bg-elevated: #17202b;
+  --fg-primary: #f2ede3;
+  --fg-secondary: #b9c2cd;
+  --fg-muted: #8b95a3;
+  --border-subtle: #253040;
+  --border-strong: #37475d;
+  --accent-primary: #7eb2dd;
+  --accent-primary-fg: #0d1117;
+  --accent-bronze: #d4a359;
+  --accent-bronze-soft: rgba(212, 163, 89, 0.14);
+  --accent-viridian: #4db392;
+  --accent-crimson: #e0707c;
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 28px rgba(0, 0, 0, 0.22);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-muted-surface: var(--bg-muted);
+  --color-elevated: var(--bg-elevated);
+  --color-ink: var(--fg-primary);
+  --color-ink-secondary: var(--fg-secondary);
+  --color-ink-muted: var(--fg-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent-primary);
+  --color-accent-fg: var(--accent-primary-fg);
+  --color-bronze: var(--accent-bronze);
+  --color-bronze-soft: var(--accent-bronze-soft);
+  --color-viridian: var(--accent-viridian);
+  --color-crimson: var(--accent-crimson);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, Cambria, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--border-subtle);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--fg-primary);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+/* Editorial hairline drafting background */
+.bg-meridian-grid {
+  background-image:
+    linear-gradient(to right, rgba(154, 107, 47, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(154, 107, 47, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.dark .bg-meridian-grid {
+  background-image:
+    linear-gradient(to right, rgba(212, 163, 89, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 163, 89, 0.05) 1px, transparent 1px);
+}
+
+/* Intentional editorial card hover */
+.arete-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.arete-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-editorial-in {
+  animation: fadeInUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Focus ring accessibility */
+:focus-visible {
+  outline: 2px solid var(--accent-bronze);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .arete-card,
+  .animate-editorial-in {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
 }
