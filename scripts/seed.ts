@@ -3,7 +3,9 @@
  * Usage: npx tsx scripts/seed.ts
  * Requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local or environment.
  */
-import 'dotenv/config';
+import dotenv from 'dotenv';
+dotenv.config({ path: '.env.local' });
+dotenv.config();
 import { createClient } from '@supabase/supabase-js';
 import {
   ALL_CURRICULUM_CATEGORIES,
