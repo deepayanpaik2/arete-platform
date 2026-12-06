@@ -2,40 +2,21 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ExternalLink, History, ShieldCheck } from 'lucide-react';
-import { createSupabasePublicClient } from '@/lib/supabase/public';
-import { FEATURED_ARTICLES, type SeedKnowledgeArticle } from '@/data/featured-lessons';
+import { getPublishedArticleBySlug } from '@/lib/queries/knowledge';
+import type { SeedKnowledgeArticle } from '@/data/featured-lessons';
 
 async function ArticleContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const supabase = createSupabasePublicClient();
+  const result = await getPublishedArticleBySlug(slug);
 
-  let article: SeedKnowledgeArticle | null = null;
-  let revisions: Array<{ version_number: number; change_summary: string; created_at: string }> = [];
+  if (!result) notFound();
 
-  if (supabase) {
-    const { data } = await supabase
-      .from('knowledge_articles')
-      .select('*')
-      .eq('slug', slug)
-      .eq('status', 'published')
-      .maybeSingle();
-
-    if (data) {
-      article = data as unknown as SeedKnowledgeArticle;
-      const { data: revs } = await supabase
-        .from('article_revisions')
-        .select('version_number, change_summary, created_at')
-        .eq('article_id', data.id)
-        .order('version_number', { ascending: false });
-      revisions = revs ?? [];
-    }
-  }
-
-  if (!article) {
-    article = FEATURED_ARTICLES.find((a) => a.slug === slug) ?? null;
-  }
-
-  if (!article) notFound();
+  const article = result.article as SeedKnowledgeArticle;
+  const revisions = result.revisions as Array<{
+    version_number: number;
+    change_summary: string;
+    created_at: string;
+  }>;
 
   return (
     <>

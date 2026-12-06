@@ -420,3 +420,63 @@ export async function getFeaturedHomepageData() {
     })),
   };
 }
+
+export async function getPublishedArticles() {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('curriculum');
+
+  const supabase = createSupabasePublicClient();
+  if (supabase) {
+    const { data } = await supabase
+      .from('knowledge_articles')
+      .select('slug, title, summary, temporal_status, jurisdiction, last_verified_at')
+      .eq('status', 'published')
+      .order('updated_at', { ascending: false });
+
+    if (data && data.length > 0) {
+      return { isLiveDatabase: true, articles: data };
+    }
+  }
+
+  return {
+    isLiveDatabase: isSupabaseConfigured(),
+    articles: FEATURED_ARTICLES.map((a) => ({
+      slug: a.slug,
+      title: a.title,
+      summary: a.summary,
+      temporal_status: a.temporal_status,
+      jurisdiction: a.jurisdiction,
+      last_verified_at: a.last_verified_at,
+    })),
+  };
+}
+
+export async function getPublishedArticleBySlug(slug: string) {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('curriculum');
+
+  const supabase = createSupabasePublicClient();
+  if (supabase) {
+    const { data } = await supabase
+      .from('knowledge_articles')
+      .select('*')
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .maybeSingle();
+
+    if (data) {
+      const { data: revs } = await supabase
+        .from('article_revisions')
+        .select('version_number, change_summary, created_at')
+        .eq('article_id', data.id)
+        .order('version_number', { ascending: false });
+
+      return { article: data, revisions: revs ?? [] };
+    }
+  }
+
+  const fallback = FEATURED_ARTICLES.find((a) => a.slug === slug) ?? null;
+  return fallback ? { article: fallback, revisions: [] } : null;
+}

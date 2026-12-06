@@ -1,43 +1,19 @@
 import React from 'react';
 import Link from 'next/link';
 import { BookOpenCheck, Calendar, ShieldCheck } from 'lucide-react';
-import { createSupabasePublicClient } from '@/lib/supabase/public';
-import { FEATURED_ARTICLES } from '@/data/featured-lessons';
+import { getPublishedArticles } from '@/lib/queries/knowledge';
 import { DatabaseStatusBanner } from '@/components/ui/DatabaseStatusBanner';
-import { isSupabaseConfigured } from '@/lib/env';
 
 export const metadata = {
   title: 'Verified Knowledge Articles',
 };
 
 export default async function ArticlesIndexPage() {
-  const supabase = createSupabasePublicClient();
-  let articles = FEATURED_ARTICLES.map((a) => ({
-    slug: a.slug,
-    title: a.title,
-    summary: a.summary,
-    temporal_status: a.temporal_status,
-    jurisdiction: a.jurisdiction,
-    last_verified_at: a.last_verified_at,
-  }));
-  let isLive = false;
-
-  if (supabase) {
-    const { data } = await supabase
-      .from('knowledge_articles')
-      .select('slug, title, summary, temporal_status, jurisdiction, last_verified_at')
-      .eq('status', 'published')
-      .order('updated_at', { ascending: false });
-
-    if (data && data.length > 0) {
-      articles = data;
-      isLive = true;
-    }
-  }
+  const { isLiveDatabase, articles } = await getPublishedArticles();
 
   return (
     <div>
-      <DatabaseStatusBanner isLiveDatabase={isLive || isSupabaseConfigured()} />
+      <DatabaseStatusBanner isLiveDatabase={isLiveDatabase} />
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
         <header className="border-b border-[var(--border-subtle)] pb-6">
           <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent-bronze)]">
