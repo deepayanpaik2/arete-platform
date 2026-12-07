@@ -85,7 +85,7 @@ export function AdminStudioClient({ roles, topics, lessons }: AdminStudioProps) 
     '{\n  "topic_id": "",\n  "title": "Sample Lesson Title",\n  "difficulty": "beginner"\n}'
   );
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
-  const [patchJson, setPatchJson] = useState('{\n  "status": "review"\n}');
+  const [patchJson, setPatchJson] = useState('{\n  "status": "under_review"\n}');
 
   // 17-section Lesson Studio state
   const [lessonTopicId, setLessonTopicId] = useState(topics[0]?.id ?? "");
@@ -855,7 +855,7 @@ export function AdminStudioClient({ roles, topics, lessons }: AdminStudioProps) 
               >
                 <option value="">All Statuses</option>
                 <option value="draft">Draft</option>
-                <option value="review">Review</option>
+                <option value="under_review">Under Review</option>
                 <option value="published">Published</option>
                 <option value="archived">Archived</option>
               </select>

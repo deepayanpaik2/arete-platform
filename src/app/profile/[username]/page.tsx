@@ -20,7 +20,7 @@ export default async function PublicProfilePage({
 
   const { data: profile } = await db
     .from("profiles")
-    .select("id, username, display_name, bio, avatar_url, visibility, primary_role, created_at")
+    .select("id, username, display_name, bio, avatar_url, visibility, plan, created_at")
     .eq("username", decodedUsername)
     .maybeSingle();
 
@@ -41,7 +41,7 @@ export default async function PublicProfilePage({
     );
   }
 
-  const [postsRes, ansCountRes, commCountRes, statsRes, followRes] = await Promise.all([
+  const [postsRes, ansCountRes, commCountRes, statsRes, completedRes, rolesRes, followRes] = await Promise.all([
     db
       .from("posts")
       .select("id, title, score, comment_count, created_at, community:communities(slug, name)")
@@ -59,10 +59,18 @@ export default async function PublicProfilePage({
       .select("community_id", { count: "exact", head: true })
       .eq("user_id", profile.id),
     db
-      .from("user_learning_stats")
-      .select("current_streak, xp")
+      .from("learning_streaks")
+      .select("current_streak, longest_streak")
       .eq("user_id", profile.id)
       .maybeSingle(),
+    db
+      .from("completed_lessons")
+      .select("lesson_id", { count: "exact", head: true })
+      .eq("user_id", profile.id),
+    db
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", profile.id),
     viewer && !isOwner
       ? db
           .from("user_follows")
@@ -72,6 +80,13 @@ export default async function PublicProfilePage({
           .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
+
+  const memberRoles = (rolesRes.data ?? []).map((r) => String(r.role));
+  const roleBadge = memberRoles.includes("admin")
+    ? "admin"
+    : memberRoles.includes("editor")
+      ? "editor"
+      : "member";
 
   const posts = (postsRes.data ?? []) as unknown as Array<{
     id: string;
@@ -83,7 +98,8 @@ export default async function PublicProfilePage({
   }>;
 
   const streak = statsRes.data?.current_streak ?? 0;
-  const xp = statsRes.data?.xp ?? 0;
+  const longestStreak = statsRes.data?.longest_streak ?? 0;
+  const completedLessons = completedRes.count ?? 0;
   const answerCount = ansCountRes.count ?? 0;
   const communityCount = commCountRes.count ?? 0;
   const isFollowing = Boolean(followRes.data);
@@ -96,7 +112,7 @@ export default async function PublicProfilePage({
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="rounded bg-[var(--accent-bronze-soft)] px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-bronze)]">
-                {profile.primary_role ?? "member"}
+                {roleBadge}
               </span>
               <span className="font-mono text-xs text-[var(--fg-muted)]">
                 @{profile.username}
@@ -139,7 +155,7 @@ export default async function PublicProfilePage({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Award className="h-4 w-4 text-[var(--accent-bronze)]" />
-            {xp} XP
+            {completedLessons} lessons completed (best streak {longestStreak}d)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Shield className="h-4 w-4 text-[var(--accent-viridian)]" />

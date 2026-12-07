@@ -96,7 +96,7 @@ export default async function CommunityPage({
     const { data: annRows } = await db
       .from("announcements")
       .select("id, title, body, published_at")
-      .eq("status", "published")
+      .not("published_at", "is", null)
       .order("published_at", { ascending: false })
       .limit(2);
     announcements = (annRows ?? []) as AnnouncementItem[];
