@@ -1,42 +1,43 @@
-import React from "react";
-import { redirect } from "next/navigation";
-import { getSafeServerDb, getViewerSummary } from "@/lib/server-data";
-import { DashboardClient } from "@/components/dashboard/DashboardClient";
-
-export const dynamic = "force-dynamic";
+import React, { Suspense } from 'react';
+import { getSessionContext } from '@/lib/auth';
+import { getFeaturedHomepageData } from '@/lib/queries/knowledge';
+import { isSupabaseConfigured } from '@/lib/env';
+import { DashboardClient } from '@/components/dashboard/DashboardClient';
 
 export const metadata = {
-  title: "Learning Dashboard",
+  title: 'Learning Dashboard',
 };
 
-export default async function DashboardPage() {
-  const viewer = await getViewerSummary();
-  if (!viewer) {
-    redirect("/login?next=/dashboard");
-  }
+async function DashboardContent() {
+  const [session, featured] = await Promise.all([
+    getSessionContext(),
+    getFeaturedHomepageData(),
+  ]);
 
-  const db = await getSafeServerDb();
-  const pathsRes = db
-    ? await db
-        .from("learning_paths")
-        .select("id, slug, title, difficulty")
-        .eq("status", "published")
-        .order("title")
-        .limit(6)
-    : { data: [] };
+  return (
+    <DashboardClient
+      profile={session?.profile ?? null}
+      learningPaths={featured.learningPaths}
+      isLiveDatabase={isSupabaseConfigured()}
+    />
+  );
+}
 
+export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mb-8 border-b border-[var(--border-subtle)] pb-5">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent-bronze)]">
-          Personal Mastery Tracker • @{viewer.profile.username}
+          Personal Mastery Tracker
         </p>
         <h1 className="font-display mt-2 text-4xl text-[var(--fg-primary)]">
           Learning Dashboard
         </h1>
       </div>
 
-      <DashboardClient userId={viewer.userId} learningPaths={pathsRes.data ?? []} />
+      <Suspense fallback={<div className="h-96 rounded-2xl bg-[var(--bg-muted)] animate-pulse" />}>
+        <DashboardContent />
+      </Suspense>
     </div>
   );
 }

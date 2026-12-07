@@ -1,115 +1,78 @@
-import React from "react";
-import Link from "next/link";
-import { ArrowRight, Info, Trophy } from "lucide-react";
-import { getSafeServerDb } from "@/lib/server-data";
-
-export const dynamic = "force-dynamic";
+import React from 'react';
+import Link from 'next/link';
+import { ArrowRight, Info, Trophy } from 'lucide-react';
+import { getKnowledgeCatalog } from '@/lib/queries/knowledge';
+import { SPORTS_LIST } from '@/data/curriculum-taxonomy';
+import { DatabaseStatusBanner } from '@/components/ui/DatabaseStatusBanner';
 
 export const metadata = {
-  title: "Sports Knowledge Library",
-  description: "Rules, history, terminology, competitions, strategies, records, and athletes across 28 sports.",
+  title: 'Sports Knowledge Library',
+  description: 'Rules, history, terminology, strategy, competitions, and records across 28 sports.',
 };
 
 export default async function SportsPage() {
-  const db = await getSafeServerDb();
-  let sports: Array<{
-    id: string;
-    slug: string;
-    name: string;
-    topics: Array<{ id: string; slug: string; title: string }>;
-  }> = [];
-
-  if (db) {
-    const { data: cat } = await db
-      .from("categories")
-      .select("id")
-      .eq("slug", "sports-knowledge")
-      .maybeSingle();
-
-    if (cat) {
-      const { data: subs } = await db
-        .from("subjects")
-        .select("id, slug, name, position")
-        .eq("category_id", cat.id)
-        .order("position");
-
-      const subIds = (subs ?? []).map((s) => s.id);
-      const { data: topics } =
-        subIds.length > 0
-          ? await db
-              .from("topics")
-              .select("id, subject_id, slug, title, position")
-              .in("subject_id", subIds)
-              .order("position")
-          : { data: [] };
-
-      const bySub = new Map<string, Array<{ id: string; slug: string; title: string }>>();
-      for (const t of topics ?? []) {
-        const arr = bySub.get(t.subject_id) ?? [];
-        arr.push(t);
-        bySub.set(t.subject_id, arr);
-      }
-
-      sports = (subs ?? []).map((s) => ({
-        id: s.id,
-        slug: s.slug,
-        name: s.name,
-        topics: bySub.get(s.id) ?? [],
-      }));
-    }
-  }
+  const catalog = await getKnowledgeCatalog('sports');
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="border-b border-[var(--border-subtle)] pb-8">
-        <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent-crimson)]">
-          <Trophy className="h-4 w-4" />
-          <span>Category AO • {sports.length} Sporting Disciplines</span>
-        </div>
-        <h1 className="font-display mt-2 text-4xl text-[var(--fg-primary)] sm:text-5xl">
-          Sports Knowledge Library
-        </h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--fg-secondary)]">
-          Explore official rules, history, terminology, major competitions, tactical strategies,
-          records, and iconic athletes across 28 disciplines.
-        </p>
+    <div>
+      <DatabaseStatusBanner isLiveDatabase={catalog.isLiveDatabase} />
 
-        <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs text-[var(--fg-secondary)]">
-          <Info className="h-4 w-4 shrink-0 text-[var(--accent-bronze)]" />
-          <span>
-            Live scores and real-time match statistics are optional external data-provider
-            integrations and are never simulated.
-          </span>
-        </div>
-      </header>
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {sports.map((sport, idx) => (
-          <div key={sport.id} className="arete-card rounded-2xl p-5">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs text-[var(--fg-muted)]">
-                AO-{String(idx + 1).padStart(2, "0")}
-              </span>
-              <span className="font-mono text-[11px] text-[var(--accent-bronze)]">
-                {sport.topics.length} modules
-              </span>
-            </div>
-            <h2 className="font-display mt-1 text-2xl text-[var(--fg-primary)]">{sport.name}</h2>
-            <ul className="mt-3 space-y-1 border-t border-[var(--border-subtle)] pt-3">
-              {sport.topics.map((t) => (
-                <li key={t.id}>
-                  <Link
-                    href={`/topics/${t.slug}`}
-                    className="group flex items-center justify-between rounded-lg px-2 py-1 text-xs text-[var(--fg-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg-primary)]"
-                  >
-                    <span>{t.title}</span>
-                    <ArrowRight className="h-3 w-3 opacity-60 group-hover:translate-x-0.5" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+        <header className="border-b border-[var(--border-subtle)] pb-8">
+          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent-crimson)]">
+            <Trophy className="h-4 w-4" />
+            <span>28 Sporting Disciplines</span>
           </div>
-        ))}
+          <h1 className="font-display mt-2 text-4xl text-[var(--fg-primary)] sm:text-5xl">
+            Sports Knowledge Library
+          </h1>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Understand the official laws, tactical systems, terminology, premier competitions, and
+            historical milestones across 28 global sports—starting with Cricket, Football, Chess,
+            Athletics, and Olympic/Paralympic disciplines.
+          </p>
+
+          <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs text-[var(--fg-secondary)]">
+            <Info className="h-4 w-4 text-[var(--accent-bronze)]" />
+            <span>
+              Live scores and real-time match statistics are optional external data-provider
+              integrations and are not simulated.
+            </span>
+          </div>
+        </header>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {SPORTS_LIST.map((sport, idx) => {
+            const slug = `sport-${sport
+              .toLowerCase()
+              .replace(/&/g, 'and')
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-|-$/g, '')}`;
+            return (
+              <Link
+                key={sport}
+                href={`/learn/${slug}`}
+                className="arete-card group flex flex-col justify-between rounded-xl p-5"
+              >
+                <div>
+                  <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+                    SP-{String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <h2 className="mt-1 text-lg font-semibold text-[var(--fg-primary)] group-hover:text-[var(--accent-bronze)]">
+                    {sport}
+                  </h2>
+                  <p className="mt-1.5 text-xs text-[var(--fg-secondary)]">
+                    Rules, history, terminology, strategy & records.
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)]">
+                  <span>Open guide</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

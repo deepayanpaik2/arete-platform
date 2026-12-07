@@ -1,20 +1,54 @@
-import { route, ok, z, pageQuery, rangeFor, finishPage, notificationsPatch } from "@/lib/api";
-export const GET = route({ access: "user", query: pageQuery.extend({ unread: z.enum(["1", "0"]).optional() }) }, async ({ db, user, query }) => {
-  const { from, to } = rangeFor(query);
-  let q = db.from("notifications").select("id, type, actor_id, entity_type, entity_id, data, read_at, created_at").eq("user_id", user!.id);
-  if (query.unread === "1") q = q.is("read_at", null);
-  const [list, unread] = await Promise.all([
-    q.order("created_at", { ascending: false }).range(from, to),
-    db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user!.id).is("read_at", null),
-  ]);
-  if (list.error) throw list.error;
-  const { items, meta } = finishPage(list.data, query);
-  return ok(items, { ...meta, unreadCount: unread.count ?? 0 });
-});
-export const PATCH = route({ access: "user", body: notificationsPatch }, async ({ db, user, body }) => {
-  let q = db.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", user!.id).is("read_at", null);
-  if (!body.all) q = q.in("id", body.ids!);
-  const { data, error } = await q.select("id");
-  if (error) throw error;
-  return ok({ updated: data?.length ?? 0 });
-});
+import { NextResponse } from 'next/server';
+import { requireApiAuth } from '@/lib/auth';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { notificationReadSchema } from '@/lib/validations';
+
+export async function GET() {
+  const { errorResponse, session } = await requireApiAuth();
+  if (errorResponse || !session) return errorResponse!;
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('recipient_id', session.userId)
+    .order('created_at', { ascending: false })
+    .limit(40);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  return NextResponse.json({ notifications: data ?? [] });
+}
+
+export async function PATCH(request: Request) {
+  const { errorResponse, session } = await requireApiAuth();
+  if (errorResponse || !session) return errorResponse!;
+
+  const raw = await request.json().catch(() => null);
+  const parsed = notificationReadSchema.safeParse(raw);
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+
+  if (parsed.data.mark_all) {
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('recipient_id', session.userId)
+      .eq('is_read', false);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (parsed.data.notification_id) {
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', parsed.data.notification_id)
+      .eq('recipient_id', session.userId);
+    return NextResponse.json({ ok: true });
+  }
+
+  return NextResponse.json({ error: 'Specify notification_id or mark_all' }, { status: 400 });
+}

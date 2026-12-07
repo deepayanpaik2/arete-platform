@@ -1,52 +1,59 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f7f4ed;
+  --bg-canvas: #f8f6f1;
   --bg-surface: #ffffff;
-  --bg-elevated: #fbf9f4;
-  --bg-muted: #ede8dc;
+  --bg-muted: #efeae0;
+  --bg-elevated: #fcfbf8;
   --fg-primary: #14191f;
-  --fg-secondary: #434c57;
+  --fg-secondary: #4a535e;
   --fg-muted: #6c7580;
-  --border-subtle: #e2dbcd;
-  --border-strong: #c6bcab;
-  --accent-primary: #183652;
-  --accent-primary-fg: #f7f4ed;
-  --accent-bronze: #99692b;
+  --border-subtle: #e2dcd0;
+  --border-strong: #c8bfae;
+  --accent-primary: #1b3b5a;
+  --accent-primary-fg: #f8f6f1;
+  --accent-bronze: #9a6b2f;
   --accent-bronze-soft: #f5ecdc;
-  --accent-viridian: #1e5c49;
-  --accent-crimson: #8b2e38;
-  --shadow-card: 0 1px 2px rgba(20, 25, 31, 0.04), 0 10px 26px rgba(20, 25, 31, 0.045);
+  --accent-viridian: #1f5e4b;
+  --accent-crimson: #8c2f39;
+  --shadow-card: 0 1px 2px rgba(20, 25, 31, 0.04), 0 8px 24px rgba(20, 25, 31, 0.04);
 }
 
 .dark {
-  --bg-canvas: #0b1016;
-  --bg-surface: #121922;
+  --bg-canvas: #0d1117;
+  --bg-surface: #131a23;
+  --bg-muted: #1b2430;
   --bg-elevated: #17202b;
-  --bg-muted: #1b2532;
-  --fg-primary: #f1ece1;
-  --fg-secondary: #b8c1cc;
-  --fg-muted: #86919f;
-  --border-subtle: #232e3e;
+  --fg-primary: #f2ede3;
+  --fg-secondary: #b9c2cd;
+  --fg-muted: #8b95a3;
+  --border-subtle: #253040;
   --border-strong: #37475d;
-  --accent-primary: #82b4df;
-  --accent-primary-fg: #0b1016;
-  --accent-bronze: #d6a45b;
-  --accent-bronze-soft: rgba(214, 164, 91, 0.14);
+  --accent-primary: #7eb2dd;
+  --accent-primary-fg: #0d1117;
+  --accent-bronze: #d4a359;
+  --accent-bronze-soft: rgba(212, 163, 89, 0.14);
   --accent-viridian: #4db392;
-  --accent-crimson: #e0727e;
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28), 0 14px 30px rgba(0, 0, 0, 0.24);
+  --accent-crimson: #e0707c;
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 28px rgba(0, 0, 0, 0.22);
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
+  --color-muted-surface: var(--bg-muted);
   --color-elevated: var(--bg-elevated);
-  --color-muted: var(--bg-muted);
   --color-ink: var(--fg-primary);
   --color-ink-secondary: var(--fg-secondary);
   --color-ink-muted: var(--fg-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent-primary);
+  --color-accent-fg: var(--accent-primary-fg);
   --color-bronze: var(--accent-bronze);
+  --color-bronze-soft: var(--accent-bronze-soft);
+  --color-viridian: var(--accent-viridian);
+  --color-crimson: var(--accent-crimson);
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-instrument), Georgia, Cambria, serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
@@ -73,19 +80,21 @@ body {
   letter-spacing: -0.02em;
 }
 
+/* Editorial hairline drafting background */
 .bg-meridian-grid {
   background-image:
-    linear-gradient(to right, rgba(153, 105, 43, 0.065) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(153, 105, 43, 0.065) 1px, transparent 1px);
+    linear-gradient(to right, rgba(154, 107, 47, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(154, 107, 47, 0.06) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
 .dark .bg-meridian-grid {
   background-image:
-    linear-gradient(to right, rgba(214, 164, 91, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(214, 164, 91, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(212, 163, 89, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 163, 89, 0.05) 1px, transparent 1px);
 }
 
+/* Intentional editorial card hover */
 .arete-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -98,10 +107,10 @@ body {
   transform: translateY(-2px);
 }
 
-@keyframes editorialReveal {
+@keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -110,9 +119,10 @@ body {
 }
 
 .animate-editorial-in {
-  animation: editorialReveal 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeInUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Focus ring accessibility */
 :focus-visible {
   outline: 2px solid var(--accent-bronze);
   outline-offset: 2px;

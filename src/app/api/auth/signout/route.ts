@@ -1,9 +1,24 @@
-import { route, ok, z, LIMITS } from "@/lib/api";
-/** scope: local = this device, global = every device, others = all except this one. */
-export const POST = route(
-  { access: "user", limit: LIMITS.auth, body: z.object({ scope: z.enum(["local", "global", "others"]).default("local") }) },
-  async ({ db, body }) => {
-    const { error } = await db.auth.signOut({ scope: body.scope });
-    if (error) throw error;
-    return ok({ signedOut: true, scope: body.scope });
-  });
+import { NextResponse } from 'next/server';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/env';
+
+export async function POST(request: Request) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const scope = body?.global ? 'global' : 'local';
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ error: 'Supabase client unavailable' }, { status: 503 });
+  }
+
+  const { error } = await supabase.auth.signOut({ scope });
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  return NextResponse.json({ ok: true, scope });
+}
