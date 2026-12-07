@@ -9,6 +9,7 @@ import {
   Layers,
   MapPin,
   MessageSquare,
+  Route,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -19,6 +20,8 @@ import {
   getPlatformStats,
 } from '@/lib/queries/knowledge';
 import { DatabaseStatusBanner } from '@/components/ui/DatabaseStatusBanner';
+import { Reveal } from '@/components/ui/Reveal';
+import { PerformanceAnalyticsCharts } from '@/components/visuals/PerformanceAnalyticsCharts';
 
 export default async function HomePage() {
   const [catalog, stats, featured] = await Promise.all([
@@ -67,17 +70,24 @@ export default async function HomePage() {
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link
                   href="/library"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-3.5 text-sm font-semibold text-[var(--accent-primary-fg)] shadow-sm transition hover:opacity-92"
+                  className="arete-btn inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-6 py-3.5 text-sm font-semibold text-[var(--accent-primary-fg)] shadow-sm hover:opacity-92"
                 >
                   <BookOpen className="h-4 w-4" />
                   <span>Explore Knowledge Library</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  href="/auth"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-3.5 text-sm font-semibold text-[var(--fg-primary)] transition hover:bg-[var(--bg-muted)]"
+                  href="/roadmap"
+                  className="arete-btn inline-flex items-center gap-2 rounded-xl border border-[var(--accent-bronze)]/50 bg-[var(--accent-bronze-soft)] px-6 py-3.5 text-sm font-semibold text-[var(--fg-primary)] hover:opacity-90"
                 >
-                  <span>Begin Your Mastery</span>
+                  <Route className="h-4 w-4 text-[var(--accent-bronze)]" />
+                  <span>Road to Mastery</span>
+                </Link>
+                <Link
+                  href="/auth"
+                  className="arete-btn inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-3.5 text-sm font-semibold text-[var(--fg-primary)] hover:bg-[var(--bg-muted)]"
+                >
+                  <span>Sign In</span>
                 </Link>
               </div>
 
@@ -418,6 +428,31 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* PERFORMATIVE MASTERY ROADMAP & GRAPHS */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <Reveal>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--accent-bronze)]">
+                Performative Architecture
+              </p>
+              <h2 className="font-display mt-1 text-3xl text-[var(--fg-primary)] sm:text-4xl">
+                Measure Growth, Follow the Road to Mastery
+              </h2>
+            </div>
+            <Link
+              href="/roadmap"
+              className="arete-btn inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)]"
+            >
+              <Route className="h-4 w-4" />
+              <span>Open Full 499-Topic Roadmap</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <PerformanceAnalyticsCharts />
+        </Reveal>
       </section>
 
       {/* EDITORIAL PRINCIPLES & REGISTRATION CALLOUT */}

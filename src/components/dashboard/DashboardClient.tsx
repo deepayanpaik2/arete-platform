@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import type { ProfileRecord } from '@/types/database';
+import { PerformanceAnalyticsCharts } from '@/components/visuals/PerformanceAnalyticsCharts';
 
 interface DashboardData {
   progress: Array<{
@@ -195,7 +196,21 @@ export function DashboardClient({
       : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-editorial-in">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent-bronze)]/30 bg-[var(--accent-bronze-soft)] px-5 py-4">
+        <p className="text-xs font-medium text-[var(--fg-primary)]">
+          Inspect your 6-pillar mastery radar, weekly momentum graph, and all 499 topics on the Performative Roadmap.
+        </p>
+        <Link
+          href="/roadmap"
+          className="arete-btn rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)]"
+        >
+          Open Road to Mastery →
+        </Link>
+      </div>
+
+      <PerformanceAnalyticsCharts />
+
       {/* Top KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="arete-card rounded-xl p-5">

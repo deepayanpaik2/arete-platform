@@ -22,6 +22,10 @@ import type {
   LiveTopicVideo,
   LiveWikipediaSummary,
 } from '@/app/api/topic-intel/route';
+import type { LiveRssArticle } from '@/lib/rss';
+import { TextToAudioPlayer } from '@/components/audio/TextToAudioPlayer';
+import { ConceptDiagram } from '@/components/visuals/ConceptDiagram';
+import { StudyToolkit } from '@/components/study/StudyToolkit';
 
 function formatViewCount(views: number | null): string | null {
   if (!views) return null;
@@ -121,14 +125,18 @@ export function LessonExperience({
   const [completed, setCompleted] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [activeEmbedUrl, setActiveEmbedUrl] = useState<string | null>(null);
+  const [videoLangFilter, setVideoLangFilter] = useState<'all' | 'en' | 'hi'>('all');
+  const [expandedRssId, setExpandedRssId] = useState<string | null>(null);
   const [intel, setIntel] = useState<{
     wikipedia: LiveWikipediaSummary | null;
     youtubeConfigured: boolean;
     videos: LiveTopicVideo[];
-    youtubeTopViewedSearchUrl: string;
+    youtubeLectureSearchUrl: string;
+    youtubeHindiLectureSearchUrl: string;
     redditConfigured: boolean;
     redditPosts: LiveRedditPost[];
     redditTopSearchUrl: string;
+    rssArticles: LiveRssArticle[];
   } | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [quizResult, setQuizResult] = useState<{
@@ -154,9 +162,10 @@ export function LessonExperience({
   useEffect(() => {
     let active = true;
     const catCode = topic.subjects?.categories?.code ?? 'A';
+    const subName = topic.subjects?.name ?? '';
     const url = `/api/topic-intel?topic=${encodeURIComponent(
       topic.name
-    )}&category=${encodeURIComponent(catCode)}&program=${encodeURIComponent(topic.program_type)}`;
+    )}&subject=${encodeURIComponent(subName)}&category=${encodeURIComponent(catCode)}&program=${encodeURIComponent(topic.program_type)}`;
 
     fetch(url)
       .then((res) => (res.ok ? res.json() : null))
@@ -168,7 +177,7 @@ export function LessonExperience({
     return () => {
       active = false;
     };
-  }, [topic.name, topic.program_type, topic.subjects?.categories?.code]);
+  }, [topic.name, topic.program_type, topic.subjects?.categories?.code, topic.subjects?.name]);
 
   // Sync user bookmark & completion status + subscribe to cross-session realtime updates
   useEffect(() => {
@@ -326,6 +335,9 @@ export function LessonExperience({
             embedUrl,
             thumbnailUrl: match?.[1] ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : null,
             viewCount: null,
+            durationSeconds: null,
+            durationLabel: 'Full Lecture',
+            language: 'en',
             description: v.description ?? '',
           };
         })
@@ -341,37 +353,72 @@ export function LessonExperience({
             embedUrl: getYoutubeEmbedUrl(v.url),
             thumbnailUrl: match?.[1] ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : null,
             viewCount: null,
+            durationSeconds: null,
+            durationLabel: 'Full Lecture',
+            language: 'en',
             description: v.description,
           };
         });
 
+  const filteredVideos =
+    videoLangFilter === 'all'
+      ? displayVideos
+      : displayVideos.filter((v) => v.language === videoLangFilter);
+
   const renderVideosSection = (sectionLabel: string) => (
-    <section className="arete-card rounded-2xl p-6 sm:p-7">
+    <section className="arete-card animate-editorial-in rounded-2xl p-6 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
             <PlayCircle className="h-4 w-4" />
-            <span>{sectionLabel}</span>
+            <span>{sectionLabel} • No Shorts</span>
           </div>
           <h2 className="font-display mt-1 text-2xl text-[var(--fg-primary)]">
-            Top-Viewed Video Lectures & Visual Explainers
+            Full Topic Lectures (English &amp; Hindi)
           </h2>
         </div>
-        {intel?.youtubeTopViewedSearchUrl && (
-          <a
-            href={intel.youtubeTopViewedSearchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-muted)]"
-          >
-            <span>All Top-Viewed on YouTube</span>
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {(['all', 'en', 'hi'] as const).map((lf) => (
+            <button
+              key={lf}
+              type="button"
+              onClick={() => setVideoLangFilter(lf)}
+              className={`rounded-lg px-2.5 py-1 font-mono text-[11px] uppercase transition ${
+                videoLangFilter === lf
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--fg-secondary)] hover:bg-[var(--bg-muted)]'
+              }`}
+            >
+              {lf === 'all' ? 'All (EN + HI)' : lf === 'en' ? 'English' : 'Hindi'}
+            </button>
+          ))}
+          {intel?.youtubeLectureSearchUrl && (
+            <a
+              href={intel.youtubeLectureSearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-muted)]"
+            >
+              <span>EN Lectures</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+          {intel?.youtubeHindiLectureSearchUrl && (
+            <a
+              href={intel.youtubeHindiLectureSearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-3 py-1 text-xs font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-muted)]"
+            >
+              <span>Hindi Lectures</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {displayVideos.map((vid, idx) => {
+      <div className="mt-4 grid gap-4 md:grid-cols-2 stagger-grid">
+        {(filteredVideos.length > 0 ? filteredVideos : displayVideos).map((vid, idx) => {
           const embedUrl = vid.embedUrl ?? getYoutubeEmbedUrl(vid.url);
           const isPlaying = activeEmbedUrl === embedUrl && Boolean(embedUrl);
           const viewsLabel = formatViewCount(vid.viewCount);
@@ -406,18 +453,26 @@ export function LessonExperience({
                   <span className="absolute inset-0 flex items-center justify-center bg-black/25">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3.5 py-1.5 font-mono text-[11px] font-semibold text-white">
                       <PlayCircle className="h-4 w-4 text-[var(--accent-bronze)]" />
-                      <span>Play</span>
+                      <span>Play Full Lecture</span>
                     </span>
                   </span>
                 </button>
               ) : null}
 
               <div className="p-4">
-                <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase">
-                  <span className="text-[var(--accent-bronze)]">{vid.channel}</span>
-                  {viewsLabel && <span className="text-[var(--fg-muted)]">{viewsLabel}</span>}
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-[var(--accent-bronze-soft)] px-1.5 py-0.5 font-semibold text-[var(--accent-bronze)]">
+                      {vid.language === 'hi' ? 'HINDI' : 'ENGLISH'}
+                    </span>
+                    <span className="text-[var(--accent-bronze)]">{vid.channel}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[var(--fg-muted)]">
+                    {vid.durationLabel && <span>{vid.durationLabel}</span>}
+                    {viewsLabel && <span>• {viewsLabel}</span>}
+                  </div>
                 </div>
-                <h3 className="mt-1 text-sm font-semibold text-[var(--fg-primary)]">{vid.title}</h3>
+                <h3 className="mt-1.5 text-sm font-semibold text-[var(--fg-primary)]">{vid.title}</h3>
                 {vid.description && (
                   <p className="mt-1.5 line-clamp-2 leading-relaxed text-[var(--fg-secondary)]">
                     {vid.description}
@@ -428,7 +483,7 @@ export function LessonExperience({
                     <button
                       type="button"
                       onClick={() => setActiveEmbedUrl(isPlaying ? null : embedUrl)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)]"
+                      className="arete-btn inline-flex items-center gap-1 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)]"
                     >
                       <PlayCircle className="h-3.5 w-3.5" />
                       <span>{isPlaying ? 'Close Player' : 'Watch Inside ARETE'}</span>
@@ -451,6 +506,67 @@ export function LessonExperience({
       </div>
     </section>
   );
+
+  const renderRssBriefingsSection = () =>
+    intel?.rssArticles && intel.rssArticles.length > 0 ? (
+      <section className="arete-card animate-editorial-in rounded-2xl p-6 sm:p-7">
+        <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent-bronze)]">
+          Live Curated RSS Literature &amp; Briefings
+        </p>
+        <h2 className="font-display mt-1 text-2xl text-[var(--fg-primary)]">
+          Detailed Articles &amp; Text-to-Audio Feed
+        </h2>
+        <div className="mt-4 space-y-4">
+          {intel.rssArticles.map((art) => {
+            const expanded = expandedRssId === art.id;
+            return (
+              <div
+                key={art.id}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--fg-muted)]">
+                  <span className="rounded bg-[var(--accent-bronze-soft)] px-2 py-0.5 font-semibold uppercase text-[var(--accent-bronze)]">
+                    {art.sourceName}
+                  </span>
+                  <span>
+                    {art.readMinutes} min read • {art.wordCount} words
+                  </span>
+                </div>
+                <h3 className="mt-2 text-sm font-semibold text-[var(--fg-primary)]">{art.title}</h3>
+                <p className="mt-1.5 leading-relaxed text-[var(--fg-secondary)]">
+                  {expanded ? art.detailedText : art.summary}
+                </p>
+                <div className="mt-3 space-y-2.5">
+                  <TextToAudioPlayer
+                    compact
+                    title={art.title}
+                    text={`${art.title}. ${art.detailedText}`}
+                  />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedRssId(expanded ? null : art.id)}
+                      className="rounded-lg border border-[var(--border-strong)] px-3 py-1 font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-muted)]"
+                    >
+                      {expanded ? 'Show Summary' : 'Read Full RSS Text'}
+                    </button>
+                    <a
+                      href={art.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)] hover:underline"
+                    >
+                      <span>Source Article</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    ) : null;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -626,6 +742,13 @@ export function LessonExperience({
                     <p className="mt-2 text-xs leading-6 text-[var(--fg-secondary)]">
                       {intel.wikipedia.extract}
                     </p>
+                    <div className="mt-3">
+                      <TextToAudioPlayer
+                        compact
+                        title={`Wikipedia Brief: ${intel.wikipedia.title}`}
+                        text={`${intel.wikipedia.title}. ${intel.wikipedia.extract}`}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -663,7 +786,24 @@ export function LessonExperience({
             )}
           </div>
 
-          {renderVideosSection('Live Video & Lecture Feed')}
+          <ConceptDiagram
+            topicName={topic.name}
+            subjectName={topic.subjects?.name}
+            categoryName={topic.subjects?.categories?.name}
+            difficulty={selectedLevel}
+            howToMaster={domainGuide.howToMaster}
+          />
+
+          {renderVideosSection('Full Topic Lectures Feed')}
+
+          {renderRssBriefingsSection()}
+
+          <StudyToolkit
+            topicSlug={topic.slug}
+            topicName={topic.name}
+            howToMaster={domainGuide.howToMaster}
+            wikiExtract={intel?.wikipedia?.extract}
+          />
 
           {/* Best Curated Reddit & ARETE Discussions + Authoritative References */}
           <div className="grid gap-6 md:grid-cols-2">
@@ -942,7 +1082,24 @@ export function LessonExperience({
           )}
 
           {/* 13, 14, 15: Further Reading, Videos, References */}
-          {renderVideosSection('Section 14 • Recommended Top-Viewed Videos')}
+          <ConceptDiagram
+            topicName={topic.name}
+            subjectName={topic.subjects?.name}
+            categoryName={topic.subjects?.categories?.name}
+            difficulty={selectedLevel}
+            howToMaster={domainGuide.howToMaster}
+          />
+
+          {renderVideosSection('Section 14 • Full Topic Lectures')}
+
+          {renderRssBriefingsSection()}
+
+          <StudyToolkit
+            topicSlug={topic.slug}
+            topicName={topic.name}
+            howToMaster={domainGuide.howToMaster}
+            wikiExtract={intel?.wikipedia?.extract}
+          />
 
           <div className="grid gap-6 md:grid-cols-2">
             <section className="arete-card rounded-2xl p-6">

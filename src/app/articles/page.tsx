@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { BookOpenCheck, Calendar, ShieldCheck } from 'lucide-react';
 import { getPublishedArticles } from '@/lib/queries/knowledge';
 import { DatabaseStatusBanner } from '@/components/ui/DatabaseStatusBanner';
+import { RssLiveFeedSection } from '@/components/articles/RssLiveFeedSection';
 
 export const metadata = {
   title: 'Verified Knowledge Articles',
@@ -55,6 +56,8 @@ export default async function ArticlesIndexPage() {
             </Link>
           ))}
         </div>
+
+        <RssLiveFeedSection />
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  Route,
   Search,
   Sun,
   Trophy,
@@ -23,6 +24,7 @@ import { AuthHeaderSlot } from '@/components/layout/AuthHeaderSlot';
 
 const NAV_ITEMS = [
   { href: '/library', label: 'Library', icon: BookOpen },
+  { href: '/roadmap', label: 'Roadmap', icon: Route },
   { href: '/india', label: 'India', icon: MapPin },
   { href: '/sports', label: 'Sports', icon: Trophy },
   { href: '/community', label: 'Community', icon: MessageSquare },
@@ -147,9 +149,9 @@ export function SiteHeader() {
       >
         {[
           { href: '/library', label: 'Library', icon: BookOpen },
+          { href: '/roadmap', label: 'Roadmap', icon: Route },
           { href: '/india', label: 'India', icon: MapPin },
           { href: '/community', label: 'Community', icon: MessageSquare },
-          { href: '/qa', label: 'Q&A', icon: HelpCircle },
           { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
         ].map((item) => {
           const Icon = item.icon;
