@@ -1,107 +1,27 @@
-import { NextResponse } from 'next/server';
-import { requireApiAuth } from '@/lib/auth';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { adminAnnouncementSchema, moderationActionSchema } from '@/lib/validations';
+import { route, ok, z, pageQuery, rangeFor, finishPage, moderateBody, reportHandle, ApiError } from "@/lib/api";
 
-export async function GET() {
-  const { errorResponse, session } = await requireApiAuth(['admin', 'moderator']);
-  if (errorResponse || !session) return errorResponse!;
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const [{ data: reports }, { data: actions }, { data: announcements }] = await Promise.all([
-    supabase
-      .from('content_reports')
-      .select('*, profiles!content_reports_reporter_id_fkey(username, display_name)')
-      .order('created_at', { ascending: false })
-      .limit(50),
-    supabase
-      .from('moderation_actions')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50),
-    supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+// access "user": community moderators are scoped by the database (is_community_mod), admins see everything.
+export const GET = route({ access: "user", query: pageQuery.extend({ status: z.enum(["open", "reviewing", "actioned", "dismissed"]).default("open") }) }, async ({ db, query }) => {
+  const { from, to } = rangeFor(query);
+  const [posts, other] = await Promise.all([
+    db.from("post_reports").select("id, post_id, reason, details, status, created_at, post:posts(id, title, community:communities(slug, name))").eq("status", query.status).order("created_at").range(from, to),
+    db.from("content_reports").select("id, target_type, target_id, reason, details, status, created_at").eq("status", query.status).order("created_at").range(from, to),
   ]);
+  if (posts.error) throw posts.error; if (other.error) throw other.error;
+  const a = finishPage(posts.data, query), b = finishPage(other.data, query);
+  return ok({ postReports: a.items, contentReports: b.items }, { page: query.page, pageSize: query.pageSize, hasMore: a.meta.hasMore || b.meta.hasMore });
+});
 
-  return NextResponse.json({
-    reports: reports ?? [],
-    actions: actions ?? [],
-    announcements: announcements ?? [],
-  });
-}
+export const POST = route({ access: "user", body: moderateBody }, async ({ db, body }) => {
+  const { error } = await db.rpc("moderate_content", { p_type: body.type, p_id: body.id, p_state: body.state, p_reason: body.reason });
+  if (error) throw error; // 'not allowed' => 403
+  return ok({ type: body.type, id: body.id, state: body.state });
+});
 
-export async function POST(request: Request) {
-  const { errorResponse, session } = await requireApiAuth(['admin', 'moderator']);
-  if (errorResponse || !session) return errorResponse!;
-
-  const raw = await request.json().catch(() => null);
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  if (raw?.kind === 'announcement') {
-    if (session.profile.primary_role !== 'admin') {
-      return NextResponse.json({ error: 'Only admins can publish announcements' }, { status: 403 });
-    }
-    const parsedAnn = adminAnnouncementSchema.safeParse(raw.payload);
-    if (!parsedAnn.success) {
-      return NextResponse.json({ error: parsedAnn.error.flatten() }, { status: 400 });
-    }
-    const { data, error } = await supabase
-      .from('announcements')
-      .insert({ ...parsedAnn.data, created_by: session.userId })
-      .select()
-      .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    return NextResponse.json({ announcement: data }, { status: 201 });
-  }
-
-  const parsed = moderationActionSchema.safeParse(raw);
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-
-  const { report_id, target_type, target_id, action, reason } = parsed.data;
-
-  if (target_type === 'post') {
-    if (action === 'remove') await supabase.from('posts').update({ status: 'removed' }).eq('id', target_id);
-    if (action === 'restore') await supabase.from('posts').update({ status: 'active' }).eq('id', target_id);
-    if (action === 'lock') await supabase.from('posts').update({ is_locked: true }).eq('id', target_id);
-    if (action === 'unlock') await supabase.from('posts').update({ is_locked: false }).eq('id', target_id);
-    if (action === 'pin') await supabase.from('posts').update({ is_pinned: true }).eq('id', target_id);
-  } else if (target_type === 'comment' && (action === 'remove' || action === 'restore')) {
-    await supabase
-      .from('comments')
-      .update({ status: action === 'remove' ? 'removed' : 'active' })
-      .eq('id', target_id);
-  } else if (target_type === 'answer' && (action === 'remove' || action === 'restore')) {
-    await supabase
-      .from('answers')
-      .update({ status: action === 'remove' ? 'removed' : 'active' })
-      .eq('id', target_id);
-  } else if (target_type === 'question' && (action === 'remove' || action === 'restore')) {
-    await supabase
-      .from('questions')
-      .update({ status: action === 'remove' ? 'removed' : 'open' })
-      .eq('id', target_id);
-  }
-
-  if (report_id) {
-    await supabase
-      .from('content_reports')
-      .update({
-        status: action === 'dismiss_report' ? 'dismissed' : 'resolved',
-        resolved_by: session.userId,
-        resolution_note: reason,
-      })
-      .eq('id', report_id);
-  }
-
-  await supabase.from('moderation_actions').insert({
-    moderator_id: session.userId,
-    target_type,
-    target_id,
-    action,
-    reason,
-  });
-
-  return NextResponse.json({ ok: true });
-}
+export const PATCH = route({ access: "user", body: reportHandle }, async ({ db, user, body }) => {
+  const { data, error } = await db.from(body.kind === "post" ? "post_reports" : "content_reports")
+    .update({ status: body.status, handled_by: user!.id, handled_at: new Date().toISOString() }).eq("id", body.id).select("id, status").maybeSingle();
+  if (error) throw error;
+  if (!data) throw new ApiError(404, "not_found", "Report not found, or you can't handle it.");
+  return ok(data);
+});

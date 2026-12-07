@@ -1,60 +1,29 @@
-import { NextResponse } from 'next/server';
-import { requireApiAuth } from '@/lib/auth';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { adminUserRoleSchema } from '@/lib/validations';
+import { route, ok, z, pageQuery, rangeFor, finishPage, roleBody, audit, ApiError } from "@/lib/api";
 
-export async function GET() {
-  const { errorResponse, session } = await requireApiAuth(['admin']);
-  if (errorResponse || !session) return errorResponse!;
+export const GET = route({ access: "admin", query: pageQuery.extend({ q: z.string().max(30).optional() }) }, async ({ db, query }) => {
+  const { from, to } = rangeFor(query);
+  let q = db.from("profiles").select("id, username, display_name, plan, visibility, created_at");
+  const term = query.q?.toLowerCase().replace(/[^a-z0-9_]/g, "");
+  if (term) q = q.ilike("username", `%${term}%`);
+  const { data, error } = await q.order("created_at", { ascending: false }).range(from, to);
+  if (error) throw error;
+  const { items, meta } = finishPage(data, query);
+  const { data: roles } = await db.from("user_roles").select("user_id, role").in("user_id", items.map((p) => p.id));
+  return ok(items.map((p) => ({ ...p, roles: (roles ?? []).filter((r) => r.user_id === p.id).map((r) => r.role) })), meta);
+});
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, username, display_name, primary_role, visibility, current_streak, xp_points, created_at')
-    .order('created_at', { ascending: false })
-    .limit(100);
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ users: data ?? [] });
-}
-
-export async function PATCH(request: Request) {
-  const { errorResponse, session } = await requireApiAuth(['admin']);
-  if (errorResponse || !session) return errorResponse!;
-
-  const raw = await request.json().catch(() => null);
-  const parsed = adminUserRoleSchema.safeParse(raw);
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const { user_id, primary_role } = parsed.data;
-  const { error } = await supabase
-    .from('profiles')
-    .update({ primary_role })
-    .eq('id', user_id);
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-  await supabase.from('user_roles').upsert(
-    {
-      user_id,
-      role: primary_role,
-      granted_by: session.userId,
-    },
-    { onConflict: 'user_id,role' }
-  );
-
-  await supabase.from('audit_logs').insert({
-    actor_id: session.userId,
-    action: 'change_user_role',
-    entity_type: 'profile',
-    entity_id: user_id,
-    details: { primary_role },
-  });
-
-  return NextResponse.json({ ok: true });
-}
+export const PATCH = route({ access: "admin", body: roleBody }, async ({ db, user, body }) => {
+  if (body.action === "grant") {
+    const { error } = await db.from("user_roles").upsert({ user_id: body.userId, role: body.role, granted_by: user!.id }, { onConflict: "user_id,role", ignoreDuplicates: true });
+    if (error) throw error;
+  } else {
+    if (body.role === "admin") {
+      const { count } = await db.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "admin");
+      if ((count ?? 0) <= 1) throw new ApiError(409, "last_admin", "You can't remove the last administrator.");
+    }
+    const { error } = await db.from("user_roles").delete().eq("user_id", body.userId).eq("role", body.role);
+    if (error) throw error;
+  }
+  await audit(user!.id, `role.${body.action}`, "user_roles", body.userId, { role: body.role });
+  return ok({ userId: body.userId, role: body.role, action: body.action });
+});

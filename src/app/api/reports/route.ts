@@ -1,37 +1,9 @@
-import { NextResponse } from 'next/server';
-import { requireApiAuth } from '@/lib/auth';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { reportSchema } from '@/lib/validations';
-import { checkRateLimit, getClientIdentifier } from '@/lib/rate-limit';
-
-export async function POST(request: Request) {
-  const { errorResponse, session } = await requireApiAuth();
-  if (errorResponse || !session) return errorResponse!;
-
-  const rl = checkRateLimit(getClientIdentifier(request, session.userId), 15, 60_000);
-  if (!rl.allowed) return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
-
-  const raw = await request.json().catch(() => null);
-  const parsed = reportSchema.safeParse(raw);
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid report', details: parsed.error.flatten() }, { status: 400 });
-  }
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const { data, error } = await supabase
-    .from('content_reports')
-    .insert({
-      target_type: parsed.data.target_type,
-      target_id: parsed.data.target_id,
-      reporter_id: session.userId,
-      reason: parsed.data.reason,
-      details: parsed.data.details ?? '',
-    })
-    .select()
-    .single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ report: data }, { status: 201 });
-}
+import { route, created, reportBody, LIMITS } from "@/lib/api";
+export const POST = route({ access: "user", body: reportBody, limit: { ...LIMITS.write, name: "report", max: 10, windowSeconds: 3600 } }, async ({ db, user, body }) => {
+  const base = { reporter_id: user!.id, reason: body.reason, details: body.details ?? null };
+  const { error } = body.target === "post"
+    ? await db.from("post_reports").insert({ ...base, post_id: body.id })
+    : await db.from("content_reports").insert({ ...base, target_type: body.target, target_id: body.id });
+  if (error) throw error; // 23505 => "That already exists." (already reported)
+  return created({ reported: true });
+});

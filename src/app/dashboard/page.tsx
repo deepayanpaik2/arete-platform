@@ -1,43 +1,42 @@
-import React, { Suspense } from 'react';
-import { getSessionContext } from '@/lib/auth';
-import { getFeaturedHomepageData } from '@/lib/queries/knowledge';
-import { isSupabaseConfigured } from '@/lib/env';
-import { DashboardClient } from '@/components/dashboard/DashboardClient';
+import React from "react";
+import { redirect } from "next/navigation";
+import { getSafeServerDb, getViewerSummary } from "@/lib/server-data";
+import { DashboardClient } from "@/components/dashboard/DashboardClient";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: 'Learning Dashboard',
+  title: "Learning Dashboard",
 };
 
-async function DashboardContent() {
-  const [session, featured] = await Promise.all([
-    getSessionContext(),
-    getFeaturedHomepageData(),
-  ]);
+export default async function DashboardPage() {
+  const viewer = await getViewerSummary();
+  if (!viewer) {
+    redirect("/login?next=/dashboard");
+  }
 
-  return (
-    <DashboardClient
-      profile={session?.profile ?? null}
-      learningPaths={featured.learningPaths}
-      isLiveDatabase={isSupabaseConfigured()}
-    />
-  );
-}
+  const db = await getSafeServerDb();
+  const pathsRes = db
+    ? await db
+        .from("learning_paths")
+        .select("id, slug, title, difficulty")
+        .eq("status", "published")
+        .order("title")
+        .limit(6)
+    : { data: [] };
 
-export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mb-8 border-b border-[var(--border-subtle)] pb-5">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent-bronze)]">
-          Personal Mastery Tracker
+          Personal Mastery Tracker • @{viewer.profile.username}
         </p>
         <h1 className="font-display mt-2 text-4xl text-[var(--fg-primary)]">
           Learning Dashboard
         </h1>
       </div>
 
-      <Suspense fallback={<div className="h-96 rounded-2xl bg-[var(--bg-muted)] animate-pulse" />}>
-        <DashboardContent />
-      </Suspense>
+      <DashboardClient userId={viewer.userId} learningPaths={pathsRes.data ?? []} />
     </div>
   );
 }

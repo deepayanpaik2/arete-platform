@@ -1,64 +1,19 @@
-import { NextResponse } from 'next/server';
-import { requireApiAuth } from '@/lib/auth';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { bookmarkToggleSchema } from '@/lib/validations';
-
-export async function GET() {
-  const { errorResponse, session } = await requireApiAuth();
-  if (errorResponse || !session) return errorResponse!;
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const [{ data: lessons }, { data: posts }] = await Promise.all([
-    supabase
-      .from('lesson_bookmarks')
-      .select('*, lessons(id, slug, title, level, reading_time_minutes, topics(slug, name))')
-      .eq('user_id', session.userId)
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('post_bookmarks')
-      .select('*, posts(id, title, community_id, score, created_at)')
-      .eq('user_id', session.userId)
-      .order('created_at', { ascending: false }),
-  ]);
-
-  return NextResponse.json({
-    lessonBookmarks: lessons ?? [],
-    postBookmarks: posts ?? [],
-  });
-}
-
-export async function POST(request: Request) {
-  const { errorResponse, session } = await requireApiAuth();
-  if (errorResponse || !session) return errorResponse!;
-
-  const raw = await request.json().catch(() => null);
-  const parsed = bookmarkToggleSchema.safeParse(raw);
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid lesson_id' }, { status: 400 });
-  }
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const { data: existing } = await supabase
-    .from('lesson_bookmarks')
-    .select('id')
-    .eq('user_id', session.userId)
-    .eq('lesson_id', parsed.data.lesson_id)
-    .maybeSingle();
-
-  if (existing) {
-    await supabase.from('lesson_bookmarks').delete().eq('id', existing.id);
-    return NextResponse.json({ bookmarked: false });
-  }
-
-  const { error } = await supabase.from('lesson_bookmarks').insert({
-    user_id: session.userId,
-    lesson_id: parsed.data.lesson_id,
-  });
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ bookmarked: true });
-}
+import { route, ok, noContent, bookmarkBody, z, uuid, pageQuery, rangeFor, finishPage } from "@/lib/api";
+export const GET = route({ access: "user", query: pageQuery }, async ({ db, user, query }) => {
+  const { from, to } = rangeFor(query);
+  const { data, error } = await db.from("lesson_bookmarks").select("lesson_id, note, created_at, lesson:lessons(id, slug, title, summary)")
+    .eq("user_id", user!.id).order("created_at", { ascending: false }).range(from, to);
+  if (error) throw error;
+  const { items, meta } = finishPage(data, query);
+  return ok(items, meta);
+});
+export const PUT = route({ access: "user", body: bookmarkBody }, async ({ db, user, body }) => {
+  const { data, error } = await db.from("lesson_bookmarks").upsert({ user_id: user!.id, lesson_id: body.lessonId, note: body.note ?? null }, { onConflict: "user_id,lesson_id" }).select().single();
+  if (error) throw error;
+  return ok(data);
+});
+export const DELETE = route({ access: "user", query: z.object({ lessonId: uuid }) }, async ({ db, user, query }) => {
+  const { error } = await db.from("lesson_bookmarks").delete().eq("user_id", user!.id).eq("lesson_id", query.lessonId);
+  if (error) throw error;
+  return noContent();
+});

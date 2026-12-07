@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Compass,
@@ -16,19 +16,19 @@ import {
   Sun,
   Trophy,
   X,
-} from 'lucide-react';
-import { AreteEmblem } from '@/components/ui/AreteEmblem';
-import { useTheme } from '@/components/layout/ThemeProvider';
-import { AuthHeaderSlot } from '@/components/layout/AuthHeaderSlot';
+} from "lucide-react";
+import { AreteEmblem } from "@/components/ui/AreteEmblem";
+import { useTheme } from "@/components/layout/ThemeProvider";
+import { AuthHeaderSlot } from "@/components/layout/AuthHeaderSlot";
 
 const NAV_ITEMS = [
-  { href: '/library', label: 'Library', icon: BookOpen },
-  { href: '/india', label: 'India', icon: MapPin },
-  { href: '/sports', label: 'Sports', icon: Trophy },
-  { href: '/community', label: 'Community', icon: MessageSquare },
-  { href: '/qa', label: 'Q&A', icon: HelpCircle },
-  { href: '/articles', label: 'Articles', icon: Compass },
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: "/library", label: "Library", icon: BookOpen },
+  { href: "/india", label: "India", icon: MapPin },
+  { href: "/sports", label: "Sports", icon: Trophy },
+  { href: "/articles", label: "Articles", icon: Compass },
+  { href: "/community", label: "Community", icon: MessageSquare },
+  { href: "/qa", label: "Q&A", icon: HelpCircle },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
 ];
 
 export function SiteHeader() {
@@ -62,8 +62,8 @@ export function SiteHeader() {
                     href={item.href}
                     className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-[var(--accent-bronze-soft)] text-[var(--fg-primary)]'
-                        : 'text-[var(--fg-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg-primary)]'
+                        ? "bg-[var(--accent-bronze-soft)] text-[var(--fg-primary)]"
+                        : "text-[var(--fg-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--fg-primary)]"
                     }`}
                   >
                     {item.label}
@@ -87,9 +87,13 @@ export function SiteHeader() {
               type="button"
               onClick={toggleTheme}
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--fg-primary)] hover:bg-[var(--bg-muted)]"
-              aria-label={theme === 'dark' ? 'Switch to light reading mode' : 'Switch to dark reading mode'}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-[var(--accent-bronze)]" /> : <Moon className="h-4 w-4" />}
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4 text-[var(--accent-bronze)]" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
             </button>
 
             <AuthHeaderSlot />
@@ -105,7 +109,6 @@ export function SiteHeader() {
           </div>
         </div>
 
-        {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 lg:hidden">
             <nav className="grid grid-cols-2 gap-2" aria-label="Mobile navigation">
@@ -119,8 +122,8 @@ export function SiteHeader() {
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-medium ${
                       active
-                        ? 'border-[var(--accent-bronze)] bg-[var(--accent-bronze-soft)] text-[var(--fg-primary)]'
-                        : 'border-[var(--border-subtle)] text-[var(--fg-secondary)]'
+                        ? "border-[var(--accent-bronze)] bg-[var(--accent-bronze-soft)] text-[var(--fg-primary)]"
+                        : "border-[var(--border-subtle)] text-[var(--fg-secondary)]"
                     }`}
                   >
                     <Icon className="h-4 w-4 text-[var(--accent-bronze)]" />
@@ -129,28 +132,41 @@ export function SiteHeader() {
                 );
               })}
               <Link
+                href="/current-affairs"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2.5 text-sm font-medium text-[var(--fg-secondary)]"
+              >
+                <span>Current Affairs</span>
+              </Link>
+              <Link
+                href="/bookmarks"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2.5 text-sm font-medium text-[var(--fg-secondary)]"
+              >
+                <span>Bookmarks</span>
+              </Link>
+              <Link
                 href="/settings"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2.5 text-sm font-medium text-[var(--fg-secondary)]"
               >
-                <span>Account Settings</span>
+                <span>Settings</span>
               </Link>
             </nav>
           </div>
         )}
       </header>
 
-      {/* Mobile Bottom App Navigation */}
       <nav
         className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 py-2 backdrop-blur-md lg:hidden"
         aria-label="Mobile quick navigation"
       >
         {[
-          { href: '/library', label: 'Library', icon: BookOpen },
-          { href: '/india', label: 'India', icon: MapPin },
-          { href: '/community', label: 'Community', icon: MessageSquare },
-          { href: '/qa', label: 'Q&A', icon: HelpCircle },
-          { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          { href: "/library", label: "Library", icon: BookOpen },
+          { href: "/india", label: "India", icon: MapPin },
+          { href: "/community", label: "Community", icon: MessageSquare },
+          { href: "/qa", label: "Q&A", icon: HelpCircle },
+          { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
         ].map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -159,7 +175,7 @@ export function SiteHeader() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium ${
-                active ? 'text-[var(--accent-bronze)]' : 'text-[var(--fg-muted)]'
+                active ? "text-[var(--accent-bronze)]" : "text-[var(--fg-muted)]"
               }`}
             >
               <Icon className="h-4 w-4" />

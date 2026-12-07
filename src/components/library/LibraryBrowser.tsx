@@ -1,80 +1,136 @@
-'use client';
+"use client";
 
-import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   ChevronDown,
   ChevronRight,
-  Clock,
   Filter,
+  Layers,
   Search,
-} from 'lucide-react';
-import type { KnowledgeCatalogResult } from '@/lib/queries/knowledge';
+} from "lucide-react";
 
-export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult }) {
+export interface LibraryTopic {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  difficulty: "beginner" | "intermediate" | "advanced";
+  position: number;
+}
+
+export interface LibrarySubject {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  position: number;
+  cross_listed?: boolean;
+  topics: LibraryTopic[];
+}
+
+export interface LibraryCategory {
+  id: string;
+  code: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  position: number;
+  subjects: LibrarySubject[];
+}
+
+export interface LibraryPath {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  difficulty: string;
+}
+
+export function LibraryBrowser({
+  categories,
+  learningPaths,
+}: {
+  categories: LibraryCategory[];
+  learningPaths: LibraryPath[];
+}) {
   const searchParams = useSearchParams();
-  const initialCategory = searchParams.get('category') ?? '';
+  const initialCategory = searchParams.get("category") ?? "";
 
-  const [query, setQuery] = useState('');
-  const [domainFilter, setDomainFilter] = useState<'all' | 'core' | 'india' | 'sports'>('all');
-  const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'beginner' | 'intermediate' | 'advanced'>('all');
-  const [sortBy, setSortBy] = useState<'order' | 'alpha' | 'subjects'>('order');
-  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    if (initialCategory) {
-      initial[initialCategory] = true;
-    } else if (catalog.categories[0]) {
-      initial[catalog.categories[0].slug] = true;
-    }
-    return initial;
+  const [query, setQuery] = useState("");
+  const [domainFilter, setDomainFilter] = useState<"all" | "core" | "india" | "sports">("all");
+  const [difficultyFilter, setDifficultyFilter] = useState<"all" | "beginner" | "intermediate" | "advanced">("all");
+  const [sortBy, setSortBy] = useState<"order" | "alpha" | "subjects">("order");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {};
+    if (initialCategory) init[initialCategory] = true;
+    else if (categories[0]) init[categories[0].slug] = true;
+    return init;
   });
 
-  const filteredCategories = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    const list = catalog.categories
-      .filter((c) => (domainFilter === 'all' ? true : c.domain_group === domainFilter))
-      .filter((c) => (initialCategory && !q ? c.slug === initialCategory || expandedCategories[c.slug] || true : true))
+    const list = categories
+      .filter((c) => {
+        if (domainFilter === "india") return c.code === "AN";
+        if (domainFilter === "sports") return c.code === "AO";
+        if (domainFilter === "core") return c.code !== "AN" && c.code !== "AO";
+        return true;
+      })
       .map((cat) => {
-        const matchingSubjects = cat.subjects
+        const subjects = cat.subjects
           .map((sub) => {
-            const matchingTopics = sub.topics.filter((t) => {
-              const diffMatch =
-                difficultyFilter === 'all' || t.difficulty === difficultyFilter;
-              const textMatch =
+            const topics = sub.topics.filter((t) => {
+              const diffOk = difficultyFilter === "all" || t.difficulty === difficultyFilter;
+              const textOk =
                 !q ||
-                t.name.toLowerCase().includes(q) ||
-                t.summary.toLowerCase().includes(q) ||
+                t.title.toLowerCase().includes(q) ||
+                (t.summary ?? "").toLowerCase().includes(q) ||
                 sub.name.toLowerCase().includes(q) ||
                 cat.name.toLowerCase().includes(q);
-              return diffMatch && textMatch;
+              return diffOk && textOk;
             });
-            return { ...sub, topics: matchingTopics };
+            return { ...sub, topics };
           })
-          .filter((sub) => sub.topics.length > 0 || (!q && difficultyFilter === 'all'));
-
-        return { ...cat, subjects: matchingSubjects };
+          .filter((sub) => sub.topics.length > 0 || (!q && difficultyFilter === "all"));
+        return { ...cat, subjects };
       })
       .filter((cat) => cat.subjects.length > 0);
 
-    if (sortBy === 'alpha') {
-      list.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sortBy === 'subjects') {
-      list.sort((a, b) => b.subjects.length - a.subjects.length);
-    }
+    if (sortBy === "alpha") list.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sortBy === "subjects") list.sort((a, b) => b.subjects.length - a.subjects.length);
 
     return list;
-  }, [catalog.categories, domainFilter, difficultyFilter, query, sortBy, initialCategory, expandedCategories]);
-
-  function toggleCategory(slug: string) {
-    setExpandedCategories((prev) => ({ ...prev, [slug]: !prev[slug] }));
-  }
+  }, [categories, domainFilter, difficultyFilter, query, sortBy]);
 
   return (
-    <div className="space-y-6">
-      {/* Filter & Search Bar */}
+    <div className="space-y-8">
+      {learningPaths.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--accent-bronze)]">
+            <Layers className="h-3.5 w-3.5" />
+            <span>Guided Learning Paths</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {learningPaths.map((p) => (
+              <Link key={p.id} href={`/paths/${p.slug}`} className="arete-card rounded-xl p-4">
+                <p className="font-mono text-[10px] uppercase text-[var(--accent-bronze)]">
+                  {p.difficulty}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[var(--fg-primary)]">{p.title}</p>
+                <p className="mt-1 line-clamp-2 text-xs text-[var(--fg-secondary)]">
+                  {p.description}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Search & Filter Controls */}
       <div className="arete-card rounded-2xl p-4 sm:p-5">
         <div className="grid gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
@@ -83,9 +139,9 @@ export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult })
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter categories, subjects, states, or sports..."
+              placeholder="Filter categories, subjects, topics, states, or sports..."
               aria-label="Filter knowledge library"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2.5 pl-9 pr-3 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2.5 pl-9 pr-3 text-sm text-[var(--fg-primary)]"
             />
           </div>
 
@@ -93,13 +149,13 @@ export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult })
             <select
               value={domainFilter}
               onChange={(e) => setDomainFilter(e.target.value as typeof domainFilter)}
-              aria-label="Filter by curriculum domain"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--fg-primary)]"
+              aria-label="Filter by domain"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm"
             >
-              <option value="all">All Domains ({catalog.categories.length})</option>
+              <option value="all">All Categories ({categories.length})</option>
               <option value="core">Core Academy (A–AM)</option>
-              <option value="india">India Knowledge Programme</option>
-              <option value="sports">Sports Knowledge</option>
+              <option value="india">India Programme (AN)</option>
+              <option value="sports">Sports Knowledge (AO)</option>
             </select>
           </div>
 
@@ -108,7 +164,7 @@ export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult })
               value={difficultyFilter}
               onChange={(e) => setDifficultyFilter(e.target.value as typeof difficultyFilter)}
               aria-label="Filter by difficulty"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--fg-primary)]"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm"
             >
               <option value="all">All Levels</option>
               <option value="beginner">Beginner</option>
@@ -122,7 +178,7 @@ export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult })
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               aria-label="Sort categories"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--fg-primary)]"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm"
             >
               <option value="order">Curriculum Order</option>
               <option value="alpha">A → Z</option>
@@ -132,12 +188,10 @@ export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult })
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
-          <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5">
             <Filter className="h-3.5 w-3.5" />
-            <span>
-              Showing <strong>{filteredCategories.length}</strong> categories
-            </span>
-          </div>
+            Showing <strong>{filtered.length}</strong> categories
+          </span>
           {initialCategory && (
             <Link href="/library" className="text-[var(--accent-bronze)] hover:underline">
               Clear category highlight
@@ -147,51 +201,40 @@ export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult })
       </div>
 
       {/* Expandable Category -> Subject -> Topic Hierarchy */}
-      {filteredCategories.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="arete-card rounded-2xl p-10 text-center">
-          <p className="font-display text-2xl text-[var(--fg-primary)]">No matching topics found</p>
+          <p className="font-display text-2xl text-[var(--fg-primary)]">No matching topics</p>
           <p className="mt-2 text-sm text-[var(--fg-secondary)]">
-            Try clearing your filter or searching across all knowledge domains.
+            Try clearing your filter or searching across the full catalog.
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredCategories.map((cat) => {
+          {filtered.map((cat) => {
             const isOpen =
               Boolean(query.trim()) ||
-              Boolean(expandedCategories[cat.slug]) ||
+              Boolean(expanded[cat.slug]) ||
               initialCategory === cat.slug;
 
             return (
-              <section
-                key={cat.slug}
-                className="arete-card overflow-hidden rounded-2xl"
-              >
+              <section key={cat.id} className="arete-card overflow-hidden rounded-2xl">
                 <button
                   type="button"
-                  onClick={() => toggleCategory(cat.slug)}
+                  onClick={() => setExpanded((prev) => ({ ...prev, [cat.slug]: !prev[cat.slug] }))}
                   aria-expanded={isOpen}
                   className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-[var(--bg-elevated)]"
                 >
                   <div className="flex items-start gap-4">
-                    <span
-                      className="mt-0.5 inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-2 font-mono text-xs font-bold text-white"
-                      style={{ backgroundColor: cat.accent_color }}
-                    >
+                    <span className="mt-0.5 inline-flex h-10 min-w-10 items-center justify-center rounded-xl bg-[var(--accent-primary)] px-2 font-mono text-xs font-bold text-[var(--accent-primary-fg)]">
                       {cat.code}
                     </span>
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-2xl text-[var(--fg-primary)]">
-                          {cat.name}
-                        </h2>
-                        <span className="rounded bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--fg-muted)]">
-                          {cat.domain_group}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
-                        {cat.description}
-                      </p>
+                      <h2 className="font-display text-2xl text-[var(--fg-primary)]">{cat.name}</h2>
+                      {cat.description && (
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                          {cat.description}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
@@ -211,38 +254,49 @@ export function LibraryBrowser({ catalog }: { catalog: KnowledgeCatalogResult })
                     <div className="grid gap-4 md:grid-cols-2">
                       {cat.subjects.map((sub) => (
                         <div
-                          key={sub.slug}
+                          key={`${cat.id}-${sub.id}`}
                           className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
                         >
-                          <h3 className="text-sm font-semibold text-[var(--fg-primary)]">
-                            {sub.name}
-                          </h3>
-                          <p className="mt-1 text-xs text-[var(--fg-muted)]">{sub.description}</p>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-[var(--fg-primary)]">
+                              {sub.name}
+                            </h3>
+                            {sub.cross_listed && (
+                              <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[var(--fg-muted)]">
+                                Cross-listed
+                              </span>
+                            )}
+                          </div>
+                          {sub.description && (
+                            <p className="mt-1 text-xs text-[var(--fg-muted)]">{sub.description}</p>
+                          )}
 
-                          <ul className="mt-3 space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
-                            {sub.topics.map((topic) => (
-                              <li key={topic.slug}>
-                                <Link
-                                  href={`/learn/${topic.slug}`}
-                                  className="group flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-[var(--bg-muted)]"
-                                >
-                                  <span className="font-medium text-[var(--fg-primary)] group-hover:text-[var(--accent-bronze)]">
-                                    {topic.name}
-                                  </span>
-                                  <div className="flex items-center gap-2 shrink-0">
-                                    <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--fg-muted)]">
-                                      <Clock className="h-3 w-3" />
-                                      {topic.estimated_minutes}m
+                          {sub.topics.length === 0 ? (
+                            <p className="mt-3 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--fg-muted)]">
+                              Topics awaiting publication in this subject.
+                            </p>
+                          ) : (
+                            <ul className="mt-3 space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                              {sub.topics.map((topic) => (
+                                <li key={topic.id}>
+                                  <Link
+                                    href={`/topics/${topic.slug}`}
+                                    className="group flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-[var(--bg-muted)]"
+                                  >
+                                    <span className="font-medium text-[var(--fg-primary)] group-hover:text-[var(--accent-bronze)]">
+                                      {topic.title}
                                     </span>
-                                    <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono text-[10px] capitalize text-[var(--fg-secondary)]">
-                                      {topic.difficulty}
+                                    <span className="flex items-center gap-2 shrink-0">
+                                      <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono text-[10px] capitalize text-[var(--fg-secondary)]">
+                                        {topic.difficulty}
+                                      </span>
+                                      <ArrowRight className="h-3 w-3 text-[var(--fg-muted)] group-hover:translate-x-0.5" />
                                     </span>
-                                    <ArrowRight className="h-3 w-3 text-[var(--fg-muted)] group-hover:translate-x-0.5" />
-                                  </div>
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
                       ))}
                     </div>

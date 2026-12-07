@@ -1,6 +1,6 @@
-import React from 'react';
-import Link from 'next/link';
-import { AreteEmblem } from '@/components/ui/AreteEmblem';
+import React from "react";
+import Link from "next/link";
+import { AreteEmblem } from "@/components/ui/AreteEmblem";
 
 export function SiteFooter() {
   return (
@@ -18,9 +18,9 @@ export function SiteFooter() {
               </div>
             </div>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--fg-secondary)]">
-              An evidence-based digital academy, structured knowledge library, and intellectual
-              community dedicated to helping men aged 18+ build clarity of thought, practical
-              competence, physical resilience, and character.
+              A digital academy, structured knowledge library, and intellectual community built to
+              help men aged 18+ cultivate rational judgment, practical capability, physical
+              performance, and moral character.
             </p>
           </div>
 
@@ -30,7 +30,8 @@ export function SiteFooter() {
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-[var(--fg-secondary)]">
               <li><Link href="/library" className="hover:text-[var(--fg-primary)]">Knowledge Library</Link></li>
-              <li><Link href="/india" className="hover:text-[var(--fg-primary)]">India Knowledge Programme</Link></li>
+              <li><Link href="/india" className="hover:text-[var(--fg-primary)]">India Programme</Link></li>
+              <li><Link href="/current-affairs" className="hover:text-[var(--fg-primary)]">Current Affairs</Link></li>
               <li><Link href="/sports" className="hover:text-[var(--fg-primary)]">Sports Knowledge</Link></li>
               <li><Link href="/articles" className="hover:text-[var(--fg-primary)]">Verified Articles</Link></li>
             </ul>
@@ -45,14 +46,15 @@ export function SiteFooter() {
               <li><Link href="/qa" className="hover:text-[var(--fg-primary)]">Questions & Answers</Link></li>
               <li><Link href="/search" className="hover:text-[var(--fg-primary)]">Global Search</Link></li>
               <li><Link href="/dashboard" className="hover:text-[var(--fg-primary)]">Personal Dashboard</Link></li>
+              <li><Link href="/login" className="hover:text-[var(--fg-primary)]">Sign In / Register</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-subtle)] pt-6 text-xs text-[var(--fg-muted)] sm:flex-row sm:items-center">
-          <p>ARETE — Knowledge, Personal Mastery & Intellectual Brotherhood.</p>
+          <p>ARETE — Become more knowledgeable. Become more capable. Become a better man.</p>
           <p className="font-mono">
-            Evidence-based education • Medical & financial content is educational, not professional advice.
+            Evidence-based education • Health & financial modules are educational, not clinical or investment advice.
           </p>
         </div>
       </div>

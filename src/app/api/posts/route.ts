@@ -1,90 +1,24 @@
-import { NextResponse } from 'next/server';
-import { createSupabasePublicClient } from '@/lib/supabase/public';
-import { requireApiAuth } from '@/lib/auth';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { createPostSchema } from '@/lib/validations';
-import { checkRateLimit, getClientIdentifier } from '@/lib/rate-limit';
+import { route, ok, created, z, slug, pageQuery, rangeFor, finishPage, postCreate, attachAuthors, withMyVotes, notFound } from "@/lib/api";
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const communitySlug = searchParams.get('community');
-  const sort = searchParams.get('sort') ?? 'newest';
-  const q = (searchParams.get('q') ?? '').trim();
-  const page = Math.max(1, Number(searchParams.get('page') ?? 1));
-  const limit = Math.min(50, Math.max(1, Number(searchParams.get('limit') ?? 20)));
-  const start = (page - 1) * limit;
+export const GET = route({
+  query: pageQuery.extend({ community: slug.optional(), sort: z.enum(["new", "top"]).default("new"), author: z.string().uuid().optional() }),
+}, async ({ db, user, query }) => {
+  const { from, to } = rangeFor(query);
+  let q = db.from("posts").select("id, kind, title, body, url, score, comment_count, is_locked, status, created_at, author_id, community:communities!inner(slug, name)");
+  if (query.community) q = q.eq("community.slug", query.community);
+  if (query.author) q = q.eq("author_id", query.author);
+  q = query.sort === "top" ? q.order("score", { ascending: false }).order("created_at", { ascending: false }) : q.order("created_at", { ascending: false });
+  const { data, error } = await q.range(from, to);
+  if (error) throw error;
+  const { items, meta } = finishPage(data, query);
+  const withAuthors = await attachAuthors(db, items as unknown as Record<string, unknown>[]);
+  return ok(await withMyVotes(db, user?.id, "post_votes", "post_id", withAuthors as unknown as { id: string }[]), meta);
+});
 
-  const supabase = createSupabasePublicClient();
-  if (!supabase) {
-    return NextResponse.json({ isLiveDatabase: false, posts: [], total: 0 });
-  }
-
-  let query = supabase
-    .from('posts')
-    .select(
-      '*, communities!inner(id, slug, name, banner_color), profiles(id, username, display_name, avatar_url)',
-      { count: 'exact' }
-    )
-    .eq('status', 'active');
-
-  if (communitySlug) {
-    query = query.eq('communities.slug', communitySlug);
-  }
-  if (q) {
-    query = query.or(`title.ilike.%${q}%,body.ilike.%${q}%`);
-  }
-
-  if (sort === 'popular') {
-    query = query.order('score', { ascending: false }).order('created_at', { ascending: false });
-  } else if (sort === 'relevant') {
-    query = query.order('comments_count', { ascending: false }).order('score', { ascending: false });
-  } else {
-    query = query.order('is_pinned', { ascending: false }).order('created_at', { ascending: false });
-  }
-
-  const { data, count, error } = await query.range(start, start + limit - 1);
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
-
-  return NextResponse.json({
-    isLiveDatabase: true,
-    total: count ?? 0,
-    page,
-    limit,
-    posts: data ?? [],
-  });
-}
-
-export async function POST(request: Request) {
-  const { errorResponse, session } = await requireApiAuth();
-  if (errorResponse || !session) return errorResponse!;
-
-  const rl = checkRateLimit(getClientIdentifier(request, session.userId), 15, 60_000);
-  if (!rl.allowed) return NextResponse.json({ error: 'Posting rate limit exceeded' }, { status: 429 });
-
-  const raw = await request.json().catch(() => null);
-  const parsed = createPostSchema.safeParse(raw);
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid post data', details: parsed.error.flatten() }, { status: 400 });
-  }
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const { data, error } = await supabase
-    .from('posts')
-    .insert({
-      community_id: parsed.data.community_id,
-      author_id: session.userId,
-      title: parsed.data.title.trim(),
-      post_type: parsed.data.post_type,
-      body: parsed.data.body?.trim() ?? '',
-      link_url: parsed.data.link_url || null,
-    })
-    .select('*, communities(id, slug, name), profiles(id, username, display_name, avatar_url)')
-    .single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ post: data }, { status: 201 });
-}
+export const POST = route({ access: "user", body: postCreate }, async ({ db, body }) => {
+  const { data: c } = await db.from("communities").select("id").eq("slug", body.communitySlug).maybeSingle();
+  if (!c) throw notFound("Community not found.");
+  const { data, error } = await db.from("posts").insert({ community_id: c.id, kind: body.kind, title: body.title, body: body.body ?? null, url: body.kind === "link" ? body.url : null }).select("id, title, kind, created_at").single();
+  if (error) throw error; // 42501 when the user has not joined the community
+  return created(data);
+});

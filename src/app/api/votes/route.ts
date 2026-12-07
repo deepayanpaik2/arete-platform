@@ -1,52 +1,20 @@
-import { NextResponse } from 'next/server';
-import { requireApiAuth } from '@/lib/auth';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { voteSchema } from '@/lib/validations';
-import { checkRateLimit, getClientIdentifier } from '@/lib/rate-limit';
-
-export async function POST(request: Request) {
-  const { errorResponse, session } = await requireApiAuth();
-  if (errorResponse || !session) return errorResponse!;
-
-  const rl = checkRateLimit(getClientIdentifier(request, session.userId), 90, 60_000);
-  if (!rl.allowed) return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
-
-  const raw = await request.json().catch(() => null);
-  const parsed = voteSchema.safeParse(raw);
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid vote payload' }, { status: 400 });
+import { route, ok, voteBody, notFound } from "@/lib/api";
+const MAP = {
+  post: { votes: "post_votes", col: "post_id", target: "posts" },
+  comment: { votes: "comment_votes", col: "comment_id", target: "comments" },
+  answer: { votes: "answer_votes", col: "answer_id", target: "answers" },
+} as const;
+/** value 1 / -1 sets a vote (changing replaces it), 0 removes it. Score is maintained by database triggers. */
+export const PUT = route({ access: "user", body: voteBody }, async ({ db, user, body }) => {
+  const m = MAP[body.target];
+  if (body.value === 0) {
+    const { error } = await db.from(m.votes).delete().eq(m.col, body.id).eq("user_id", user!.id);
+    if (error) throw error;
+  } else {
+    const { error } = await db.from(m.votes).upsert({ [m.col]: body.id, user_id: user!.id, value: body.value }, { onConflict: `${m.col},user_id` });
+    if (error) throw error;
   }
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-
-  const { target_type, target_id, vote_value } = parsed.data;
-  const tableMap = {
-    post: { table: 'post_votes', col: 'post_id' },
-    comment: { table: 'comment_votes', col: 'comment_id' },
-    answer: { table: 'answer_votes', col: 'answer_id' },
-  } as const;
-
-  const target = tableMap[target_type];
-
-  if (vote_value === 0) {
-    await supabase
-      .from(target.table)
-      .delete()
-      .eq(target.col, target_id)
-      .eq('user_id', session.userId);
-    return NextResponse.json({ ok: true, vote_value: 0 });
-  }
-
-  const { error } = await supabase.from(target.table).upsert(
-    {
-      [target.col]: target_id,
-      user_id: session.userId,
-      vote_value,
-    },
-    { onConflict: `${target.col},user_id` }
-  );
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ ok: true, vote_value });
-}
+  const { data } = await db.from(m.target).select("score").eq("id", body.id).maybeSingle();
+  if (!data) throw notFound();
+  return ok({ score: data.score, myVote: body.value });
+});
